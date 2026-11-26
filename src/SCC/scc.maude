@@ -2508,25 +2508,33 @@ mod CC is
   op ok : -> SCCCoveredCaseResult [ctor] .
   op SCCunsupported : String -> SCCCoveredCaseResult [ctor] .
 
+  ---- owise is an equation attribute, not an operator attribute
+  op owiseEqs : EquationSet -> Bool .
+  eq owiseEqs(eq T = T' [owise AtS] . _:EquationSet) = true .
+  eq owiseEqs(ceq T = T' if _:Condition [owise AtS] . _:EquationSet) = true .
+  eq owiseEqs(EqS) = false [owise] .
+
   op SCCCoveredCase : Module -> SCCCoveredCaseResult .
-  ---- it returns either ok or a message with a text describing the problem
+  ---- it returns either ok or a message with a text describing the problem;
+  ---- owise, idem and iter are checked before built-ins, since any module
+  ---- including BOOL has built-ins
   eq SCCCoveredCase(M)
     = if getRls(M) =/= none or getMbs(M) =/= none
-      then SCCunsupported("Only functional modules are supported by the checker")
-      else if specialAttr(getOps(M))
-           then SCCunsupported("The use of built-ins is not supported by the checker.")
-           else if attr(getOps(M), owise)
-                then SCCunsupported("The use of the owise attribute is not supported by the checker.")
-                else if attr(getOps(M), idem)
-                     then SCCunsupported("The use of the idem attribute is not supported by the checker.")
-                     else if attr(getOps(M), iter)
-                          then SCCunsupported("The use of the iter attribute is not supported by the checker.")
+      then SCCunsupported("Only functional modules are supported by the checker.")
+      else if owiseEqs(getEqs(M))
+           then SCCunsupported("The use of the owise attribute is not supported by the checker.")
+           else if attr(getOps(M), idem)
+                then SCCunsupported("The use of the idem attribute is not supported by the checker.")
+                else if attr(getOps(M), iter)
+                     then SCCunsupported("The use of the iter attribute is not supported by the checker.")
+                     else if specialAttr(getOps(M))
+                          then SCCunsupported("The use of built-ins is not supported by the checker.")
                           else if singleVbleInLHSs(getEqs(M))
                                then SCCunsupported("The module has equations with single variables in their left-hand sides.")
                                else if not order-sorted(M)
                                     then SCCunsupported("The checker only covers the order-sorted case.")
                                     else if not closed(M, getOps(M))
-                                         then SCCunsupported("The module has non-closed commutative equations (e.g., A A -> B).")
+                                         then SCCunsupported("The module has commutative operators whose result is not in the kind of their arguments.")
                                          else if not nonCondLeftLinear(getEqs(M))
                                               then SCCunsupported("The module has conditional or non left-linear equations.")
                                               else ok
