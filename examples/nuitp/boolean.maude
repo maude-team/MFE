@@ -1,0 +1,65 @@
+set include BOOL off .
+
+fmod TRUTH-VALUE-NuITP-0 is
+  sort Bool .
+  op True : -> Bool [ctor rpo 0] .
+  op False : -> Bool  [ctor rpo 1] .   
+endfm
+
+fmod BOOL-NuITP-0 is
+  pr TRUTH-VALUE-NuITP-0 .
+  op _or_ : Bool Bool -> Bool [assoc comm rpo 2 prec 59] .
+  op _and_ : Bool Bool -> Bool [assoc comm rpo 3 prec 55] .
+  op _implies_ : Bool Bool -> Bool [rpo 4 gather (e E) prec 61] .
+  op not : Bool -> Bool [rpo 6] .
+
+  vars X Y Z W : Bool .
+
+  eq X or True = True [variant] .
+  eq X or False = X [variant] .
+  eq X and True = X [variant] .
+  eq X and False = False [variant] .
+  eq False implies X = True [variant] .
+  eq True implies X = X [variant] .
+  eq not(True) = False [variant] .
+  eq not(False) = True [variant] .
+
+  sort Pred2 .
+  op tt : -> Pred2 [ctor rpo 29] .
+
+  ---- genset GBOOL for Bool is True ;; False .
+  op Bool : Bool -> Pred2 [rpo 32] .
+  eq Bool(True) = tt .
+  eq Bool(False) = tt .
+endfm
+
+fmod BOOL-NuITP-1 is
+  pr BOOL-NuITP-0 .
+  op _iff_ : Bool Bool -> Bool [comm rpo 5 gather (e E) prec 62] .
+
+  var X : Bool .
+
+  eq X iff X = True [variant] .
+  eq True iff False = False [variant] .
+endfm
+
+fmod BOOL-NuITP-2 is
+  pr BOOL-NuITP-1 .
+
+  sort Pred .
+  op tt : -> Pred [ctor rpo 9] .
+
+  op _:Bool : [Bool] -> Pred [gather (&) rpo 37] .
+  op _:Pred2 : [Pred2] -> Pred [gather (&) rpo 37] .
+  op _iff_ : [Bool] [Bool] -> [Bool] [ditto] .
+
+  var  B : Bool .
+  vars TB TB' : [Bool] .
+  var  P : Pred2 .
+  var  TP : [Pred2] .
+
+  eq B :Bool = tt .
+ ceq (TB iff TB') :Bool = tt if TB :Bool = tt /\ TB' :Bool = tt .
+
+  eq P :Pred2 = tt .
+endfm

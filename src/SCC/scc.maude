@@ -2462,17 +2462,95 @@ mod CC is
                 op lhs to scc-lhs,
                 op module to scc-module,
                 sort ModuleName to SCCModuleName,
-                sort Tuple{Module,SCCResult,CFCResult,Bool,Bool} to SCCheckResult) .
+                sort Tuple{Module,SCCResult,CFCResult,Bool,Bool} to VSCCheckResult) .
+  sort SCCheckResult .
+  subsort VSCCheckResult < SCCheckResult .
 
-  var M : Module .
+  var  M : Module .
+  var  ODS : OpDeclSet .
+  vars Ty Ty' Ty'' : Type .
+  vars T T' : Term .
+  var  Eq : Equation .
+  var  EqS : EquationSet .
+  var  F : Qid .
+  vars AtS Ats : AttrSet .
+  var  S : Sort .
+  var  Cd : Condition .
+  
+  ---- We say that a term l is linear iff all its variables appear only once in it.
+  op linear : Term -> Bool .
+  eq linear(T) = | vars(T) | == size(varlist(T)) .
 
+  ---- Binary and commutative operators must be closed (A A -> A is closed, A A -> B is not)
+  op closed : Module OpDeclSet -> Bool . 
+  eq closed(M, op F : Ty Ty' -> Ty'' [comm AtS] . ODS)
+    = (sameKind(M, Ty, Ty') and sameKind(M, Ty', Ty'')) and-then closed(M, ODS) .
+  eq closed(M, ODS) = true [owise] .
+
+  ---- equations must be unconditional and left-linear
+  op nonCondLeftLinear : EquationSet -> Bool .
+  eq nonCondLeftLinear(eq T = T' [Ats] . EqS) = linear(T) and-then nonCondLeftLinear(EqS) .
+  eq nonCondLeftLinear(none) = true .
+  eq nonCondLeftLinear(EqS) = false [owise] . ---- conditional eqs
+
+  ---- non membership axioms and no sort checks of the form T : S in conditions
+  op order-sorted : Module -> Bool .
+  op order-sorted : EquationSet -> Bool .
+  op order-sorted : Condition -> Bool .
+  eq order-sorted(M)
+    = getMbs(M) == none and-then order-sorted(getEqs(M)) .
+  eq order-sorted(Eq EqS) = order-sorted(cond(Eq)) and-then order-sorted(EqS) .
+  eq order-sorted((none).EquationSet) = true .
+  eq order-sorted(T : S /\ Cd) = false .
+  eq order-sorted(Cd) = true [owise] .
+
+  sort SCCCoveredCaseResult .
+  op ok : -> SCCCoveredCaseResult [ctor] .
+  op SCCunsupported : String -> SCCCoveredCaseResult [ctor] .
+
+  op SCCCoveredCase : Module -> SCCCoveredCaseResult .
+  ---- it returns either ok or a message with a text describing the problem
+  eq SCCCoveredCase(M)
+    = if getRls(M) =/= none or getMbs(M) =/= none
+      then SCCunsupported("Only functional modules are supported by the checker")
+      else if specialAttr(getOps(M))
+           then SCCunsupported("The use of built-ins is not supported by the checker.")
+           else if attr(getOps(M), owise)
+                then SCCunsupported("The use of the owise attribute is not supported by the checker.")
+                else if attr(getOps(M), idem)
+                     then SCCunsupported("The use of the idem attribute is not supported by the checker.")
+                     else if attr(getOps(M), iter)
+                          then SCCunsupported("The use of the iter attribute is not supported by the checker.")
+                          else if singleVbleInLHSs(getEqs(M))
+                               then SCCunsupported("The module has equations with single variables in their left-hand sides.")
+                               else if not order-sorted(M)
+                                    then SCCunsupported("The checker only covers the order-sorted case.")
+                                    else if not closed(M, getOps(M))
+                                         then SCCunsupported("The module has non-closed commutative equations (e.g., A A -> B).")
+                                         else if not nonCondLeftLinear(getEqs(M))
+                                              then SCCunsupported("The module has conditional or non left-linear equations.")
+                                              else ok
+                                              fi
+                                         fi
+                                    fi
+                               fi
+                          fi
+                     fi
+                fi
+            fi
+      fi .
+
+  subsort SCCCoveredCaseResult < SCCheckResult .
   op processSCCheck : Module -> SCCheckResult .
   eq processSCCheck(M)
-   = (M,
-      sca-result(test-emptiness(sca(M))),
-      cfa-result(test-emptiness(cfa(M))),
-      sound-analysis?(M),
-      complete-analysis?(M)) .
+    = if SCCCoveredCase(M) == ok
+      then (M,
+            sca-result(test-emptiness(sca(M))),
+            cfa-result(test-emptiness(cfa(M))),
+            sound-analysis?(M),
+            complete-analysis?(M)) 
+      else SCCCoveredCase(M) 
+      fi .
 
   op SCC : -> Cid [ctor] .
   op SCC : Nat -> Oid [ctor] .

@@ -1,0 +1,95 @@
+
+set include BOOL off .
+
+fmod TRUTH-VALUE-NuITP is
+  sort Bool .
+  op True : -> Bool [ctor rpo 0] .
+  op False : -> Bool  [ctor rpo 1] .   
+endfm
+
+fmod BOOL-NuITP is
+  pr TRUTH-VALUE-NuITP .
+  op _or_ : Bool Bool -> Bool [assoc comm rpo 2 prec 59] .
+  op _and_ : Bool Bool -> Bool [assoc comm rpo 3 prec 55] .
+  op _implies_ : Bool Bool -> Bool [rpo 4 gather (e E) prec 61] .
+  op _iff_ : Bool Bool -> Bool [comm rpo 5 gather (e E) prec 62] .
+  op not : Bool -> Bool [rpo 6] .
+
+  vars X Y Z W : Bool .
+
+  eq X or True = True [variant] .
+  eq X or False = X [variant] .
+  eq X and True = X [variant] .
+  eq X and False = False [variant] .
+  eq False implies X = True [variant] .
+  eq True implies X = X [variant] .
+  eq X iff X = True [variant] .
+  eq True iff False = False [variant] .
+  eq not(True) = False [variant] .
+  eq not(False) = True [variant] .
+endfm
+
+fmod NAT-PRESBURGER is
+  protecting BOOL-NuITP .
+
+  sorts Nat NzNat . 
+  subsort NzNat < Nat .
+  
+  op 0 : -> Nat [ctor rpo 11] .
+  op 1 : -> NzNat [ctor rpo 12] .
+
+  op _+_ : Nat Nat -> Nat [prec 33 assoc comm id: 0 rpo 15] . 
+----  op _+_ : Nat NzNat -> NzNat [ditto] .
+  op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+
+  vars N M : Nat .  var P : NzNat .
+
+  op _>_ : Nat Nat -> Bool [rpo 25] .
+  eq [NP-1] : N + M + 1 > N = True [variant] .
+  eq [NP-2] : N > N + M = False [variant] .
+  op _>=_ : Nat Nat -> Bool [rpo 26] .
+  eq [NP-3] : N + M >= N = True [variant] .
+  eq [NP-4] : N >= N + M + 1 = False [variant] .
+  op _=e=_ : Nat Nat -> Bool [comm rpo 27] .
+  eq [NP-5] : N =e= N = True [variant] .
+  eq [NP-6] : N + P =e= N = False [variant] .
+endfm
+
+fmod INT-PRESBURGER is
+  protecting NAT-PRESBURGER .
+  sorts NzNeg Int .
+  subsorts Nat NzNeg < Int .
+
+  op _+_ : Int Int -> Int [prec 33 assoc comm id: 0 rpo 15] .
+  op - : Int -> Int [rpo 16] .
+  op - : NzNat -> NzNeg [ctor rpo 16] .
+
+  vars N M : Nat .  vars P Q R : NzNat .  vars I J : Int .
+
+  eq [IP-1] : -(P) + -(Q) = -(P + Q) [variant] .
+  eq [IP-2] : P + -(P) = 0 [variant] .
+  eq [IP-3] : P + -(P + Q) = -(Q) [variant] .
+  eq [IP-4] : P + Q + -(P) = Q [variant] .
+
+  eq [IP-5] : -(0) = 0 [variant] .
+  eq [IP-6] : -(-(P)) = P [variant] .
+
+  op _>_ : Int Int -> Bool [rpo 25] .
+  eq [IP-7] : -(P) > -(Q) = Q > P [variant] .
+  eq [IP-8] : N > -(P) = True [variant] .
+  eq [IP-9] : -(P) > N = False [variant] .
+
+  op _>=_ : Int Int -> Bool [rpo 26] .
+  eq [IP-10] : -(P) >= -(Q) = Q >= P [variant] .
+  eq [IP-11] : N >= -(P) = True [variant] .
+  eq [IP-12] : -(P) >= N = False [variant] .
+
+  op _=e=_ : Int Int -> Bool [comm rpo 27] .
+  eq [NP-13] : -(P) =e= -(Q) = P =e= Q [variant] .
+  eq [NP-14] : -(P) =e= N = False [variant] .
+endfm
+
+eof
+unify X@@@:[Int] + P:NzNat + -(P:NzNat)
+      =? 
+      X@@@':[Int] + P':NzNat + -(P':NzNat) .

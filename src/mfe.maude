@@ -2117,6 +2117,7 @@ omod MFE-SCC is
   vars B B' B'' : Bool .
   var  N : Nat .
   var  MN : ModuleName .
+  var  St : String .
 
   op SCC-GRAMMAR : -> FModule .
   eq SCC-GRAMMAR
@@ -2283,6 +2284,10 @@ omod MFE-SCC is
     < SCC(N) : SCC | requesters : O, module : M, sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound, eq-complete : isComplete,
       eq-terminating : false, eq-sort-decreasing : false, trusted : false >
     to TS["MFE"] from O' : output(auxShowStateSCC(M,SCCRes,CFCRes,isSound,isComplete,false,false,false)) .
+
+ eq applyNewSCCResult(O, < O' : SCCBroker | tools : TS >, SCCunsupported(St))
+   = < O' : SCCBroker | tools : TS >
+     to O from O' : output(mfe-error(tokenize(St) '\n)) .
 
  --- This message is created assuming that the given module has been proved
  --- ground sort-decreassing and ground terminating
@@ -3464,6 +3469,16 @@ omod MFE is ---- MAUDE-FORMAL-ENVIRONMENT
        getLine(stdin, mfe, "MFE> ") .
 endom
 
+set show command off . 
+
+set trace off .
+set trace select on .
+trace select 
+    ---- mtt-response 
+    crcCritPairs
+    prepNarrowingSols
+    metaNarrowSearch
+    .
 erew init .
 
 eof
@@ -3480,8 +3495,4 @@ print conceal fmod_is_sorts_.____endfm
               unregisterProofs
               .
 
-set show command off . 
-set trace off .
-set trace select off .
-trace select mtt-response .
 

@@ -21,3 +21,8 @@ The project's documentation is maintained in the [Wiki section](https://github.c
 ## Papers on the MFE
  * F. Durán, C. Rocha, J. M. Álvarez: *Tool Interoperability in the Maude Formal Environment*. CALCO 2011. Lecture Notes in Computer Science, 2011, Volume 6859/2011, 400-406, DOI: 10.1007/978-3-642-22944-2_30
  * F. Durán, C. Rocha, J. M. Álvarez: *Towards a Maude Formal Environment. Formal Modeling: Actors, Open Systems, Biological Systems*. Lecture Notes in Computer Science, 2011, Volume 7000/2011, 329-351, DOI: 10.1007/978-3-642-24933-4_17.
+
+<!--
+To-dos:
+ - check that the spec satisfies the restrictions: left-linear, non-conditional, enfomorphic comm ops,  
+-->

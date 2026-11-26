@@ -1031,13 +1031,13 @@ fmod CONFLUENCE-CHECK is
 
   eq crcCritPairs(M) = getCPs(crcCritPairs(M, getEqs(M), getEqs(M), 0)) .
 
-----    ---- Avenhaus & Loria-Saenz discard nonproper critical pairs, i.e., the critical pair of
-----    ---- an equation with itself at the top. Notice that there is always (at least) such an
-----    ---- overlapping. They can discard these matches directly because they only consider the
-----    ---- free case. In our case, there might be other matches of one rule with itself at the top.
-----    ---- What we do is that, if there is a single overlap between an equation with itself, we do
-----    ---- not generate the corresponding critical pair. Notice that if there is more than one
-----    ---- we could look the trivial one and discard it, but we don't do this in that case.
+---- Avenhaus & Loria-Saenz discard nonproper critical pairs, i.e., the critical pair of
+---- an equation with itself at the top. Notice that there is always (at least) such an
+---- overlapping. They can discard these matches directly because they only consider the
+---- free case. In our case, there might be other matches of one rule with itself at the top.
+---- What we do is that, if there is a single overlap between an equation with itself, we do
+---- not generate the corresponding critical pair. Notice that if there is more than one
+---- we could look for the trivial one and discard it, but we don't do this in that case.
   ceq crcCritPairs(M, Eq EqS, Eq' EqS', N)
     = (CPS CPS' CPS'', N''')
     if (CPS, N') := prepNarrowingSols(M, getLabel(Eq), getLabel(Eq'),
@@ -1057,7 +1057,7 @@ fmod CONFLUENCE-CHECK is
   op makeNarrowingModule : Module Equation Equation -> Tuple{Module, QidSet} .
   ---- Returns the modified module and the set of variables in the rhs and condition of the
   ---- 1st eq not in its lhs (it actually returns the set of constants, not variables).
-  ---- Constant names are generated just be adding a # in front of the variable's name.
+  ---- Constant names are generated just by adding a # in front of the variable's name.
  ceq makeNarrowingModule(M, Eq, Eq')
     = (setRls(
          setEqs(

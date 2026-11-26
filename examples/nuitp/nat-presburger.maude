@@ -1,0 +1,80 @@
+load boolean.maude
+
+fmod NAT-PRESBURGER-0 is
+  pr BOOL-NuITP-0 .
+
+  sorts Nat NzNat . 
+  subsort NzNat < Nat .
+  
+  op 0 : -> Nat [ctor rpo 11] .
+  op 1 : -> NzNat [ctor rpo 12] .
+
+  op _+_ : Nat Nat -> Nat [prec 33 assoc comm id: 0 rpo 15] . 
+  op _+_ : Nat NzNat -> NzNat [ditto] .
+  op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+
+  var  P : NzNat .
+  
+  ---- genset GNAT for Nat is 0 ;; 1 ;; K:NzNat + 1 .
+  op Nat : Nat -> Pred2 [rpo 30] .
+  eq Nat(0) = tt .
+  eq Nat(1) = tt .
+  eq Nat(P + 1) = tt .
+
+  ---- genset GNAT2 for Nat is 0 ;; K:NzNat .
+  op Nat2 : Nat -> Pred2 [rpo 30] .
+  eq Nat2(0) = tt .
+  eq Nat2(P) = tt .
+
+  ---- genset GNZNAT for NzNat is 1 ;; K:NzNat + 1 .
+  op NzNat : NzNat -> Pred2 [rpo 31] .
+  eq NzNat(1) = tt .
+  eq NzNat(P) = tt .
+endfm
+
+fmod NAT-PRESBURGER-1 is
+  pr NAT-PRESBURGER-0 .
+  pr BOOL-NuITP-1 .
+
+  vars N M : Nat .   
+  var  P : NzNat .
+
+  op _>_ : Nat Nat -> Bool [rpo 25] .
+  eq [NP-1] : N + M + 1 > N = True [variant] .
+  eq [NP-2] : N > N + M = False [variant] .
+  
+  op _>=_ : Nat Nat -> Bool [rpo 26] .
+  eq [NP-3] : N + M >= N = True [variant] .
+  eq [NP-4] : N >= N + M + 1 = False [variant] .
+
+  op _=e=_ : Nat Nat -> Bool [comm rpo 16] .
+  eq [NP-5] : N =e= N = True [variant] .
+  eq [NP-6] : N + P =e= N = False [variant] .
+endfm
+
+fmod NAT-PRESBURGER-2 is
+  pr BOOL-NuITP-2 .
+  pr NAT-PRESBURGER-1 .
+
+  op _+_ : [Nat] [Nat] -> [Nat] [ditto] .
+  op _>_ : [Nat] [Nat] -> [Bool] [ditto] .
+  op _>=_ : [Nat] [Nat] -> [Bool] [ditto] .
+  op _=e=_ : [Nat] [Nat] -> [Bool] [ditto] .
+  
+  op _:Nat : [Nat] -> Pred2 [rpo 36] .
+  op _:NzNat : [Nat] -> Pred2 [rpo 35] .
+
+  var  P : NzNat .
+  var  N : Nat .
+  vars TN TM : [Nat] .
+
+  eq P :NzNat = tt .
+  eq N :Nat = tt .
+ ceq (TN > TM) :Bool = tt if TN :Nat = tt /\ TM :Nat = tt .
+ ceq (TN >= TM) :Bool = tt if TN :Nat = tt /\ TM :Nat = tt .
+ ceq (TN =e= TM) :Bool = tt if TN :Nat = tt /\ TM :Nat = tt .
+---- ceq (TN / TM) :Nat = tt if TN :Nat = tt /\ TM :NzNat = tt .
+---- ceq [TN, TM] :Nat = tt if TN :Nat = tt /\ TM :NzNat = tt .
+---- ceq {TN, TM} :Nat = tt if TN :Nat = tt /\ TM :NzNat = tt .
+ ceq TN :Nat = tt if TN :NzNat = tt .
+endfm
