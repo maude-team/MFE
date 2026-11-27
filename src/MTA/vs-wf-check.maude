@@ -1,0 +1,85 @@
+--- name: vs-wf-check.maude
+--- reqs: prelude, full-maude, decl.maude, types.maude
+--- desc: This module implements several checks to
+---       ensure that the module in question meets the
+---       criteria of the variant satisfiability algorithm.
+---       In particular, it implements two checks:
+---
+---       [1] assocNotComm? - which checks for associativity without commutativity axioms
+---       [2] ctorsPreregularBelow - which checks that the ctor subsignature
+---           is preregular below the entire signature
+---
+---       One essential test that is missing at the moment
+---       is the constructors free modulo B check; which
+---       can be handled via a call to the CETA library.
+---       At the moment, this case isn't handled yet.
+
+
+fmod OP-FAMILY is
+  pr OPDECLSET-EXTRA .
+
+  sort OpFamily OpFamilyMap .
+  subsort OpFamily < OpFamilyMap .
+  op (_,_)|->_ : Qid TypeList OpDeclSet -> OpFamily [ctor] .
+  op __    : OpFamilyMap OpFamilyMap -> OpFamilyMap [ctor assoc comm id: nil] .
+  op nil : -> OpFamilyMap [ctor] .
+
+  op getOpFamilies     : Module                       -> OpFamilyMap .
+  op getOpFamilies     : Module OpDeclSet             -> OpFamilyMap [memo] .
+  op $opF              : Module OpDeclSet OpFamilyMap -> OpFamilyMap .
+  op toKind            : Module TypeList              -> TypeList .
+  op adhoc-overloaded? : OpFamilyMap                  -> Bool .
+  op sharedAttrs       : OpFamilyMap                  -> Bool .
+  op sharedAttrs       : OpFamilyMap AttrSet          -> Bool .
+  op noId              : OpFamilyMap                  -> Bool .
+
+  var M : Module .
+  var Q : Qid .
+  var TYL TYL' : TypeList .
+  var TY : Type .
+  var AS : AttrSet .
+  var OS OS' : OpDeclSet .
+  var OFM : OpFamilyMap .
+  var OD OD' : OpDecl .
+
+  --- INP: Module
+  --- PRE: None
+  --- OUT: OpFamilyMap which maps each Qid to all
+  ---      the OpDecl's which have this Qid as their name
+  eq getOpFamilies(M) = getOpFamilies(M,getOps(M)) .
+  eq getOpFamilies(M,OS) = $opF(M,OS,nil) .
+ ceq $opF(M,op Q : TYL -> TY [AS]. OS,OFM (Q,TYL') |-> OS') = $opF(M,OS,OFM (Q,TYL') |-> OS' op Q : TYL -> TY [AS].)
+  if TYL' == toKind(M,TYL) .
+  eq $opF(M,OD OS, OFM) = $opF(M,OS, OFM (qid(OD),toKind(M,argTypes(OD))) |-> OD) [owise] .
+  eq $opF(M,none,OFM) = OFM .
+
+  --- INP: OpFamilyMap
+  --- PRE: OpFamilyMap is well-formed and sensible
+  --- OUT: true iff operators are adhoc-overloaded
+ ceq adhoc-overloaded?(((Q,TYL) |-> OS) ((Q,TYL') |-> OS') OFM) = true if TYL =/= TYL' .
+  eq adhoc-overloaded?(OFM)                                 = false [owise] .
+
+  --- INP: OpFamilyMap
+  --- PRE: OpFamilyMap is well-formed
+  --- OUT: true iff each OpFamily shares same attributes
+ ceq sharedAttrs(((Q,TYL) |-> (OD OD' OS)) OFM) = false if attrSet(OD) =/= attrSet(OD') .
+  eq sharedAttrs(OFM) = true [owise] .
+
+  --- INP: OpFamilyMap AttrSet
+  --- PRE: OpFamilyMap is well-formed
+  --- OUT: true iff each OpFamily shares same attributes
+ ceq sharedAttrs(((Q,TYL) |-> (OD OD' OS)) OFM,AS) = false if select(attrSet(OD),AS) =/= select(attrSet(OD'),AS) .
+  eq sharedAttrs(OFM,AS) = true [owise] .
+
+  --- INP: OpFamilyMap
+  --- PRE: OpFamilyMap is well-formed
+  --- OUT: true iff there is no id attirbutes
+ ceq noId(((Q,TYL) |-> (OD OS)) OFM) = false if anyIn(all-id-attrs,attrSet(OD)) .
+  eq noId(OFM) = true .
+
+  --- INP: Module TypeList
+  --- PRE: TypeList well-defined in Module
+  --- OUT: KindList corresponding to this TypeList
+  eq toKind(M,TY TYL) = completeName(M,getKind(M,TY)) toKind(M,TYL) .
+  eq toKind(M,nil) = nil .
+endfm

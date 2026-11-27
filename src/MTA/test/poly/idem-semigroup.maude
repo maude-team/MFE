@@ -1,0 +1,20 @@
+
+set include BOOL off .
+
+fth IDEMPOTENT-SEMIGROUP is
+  sorts Semigroup Set .
+  op _ _ : Semigroup Semigroup -> Semigroup [assoc metadata "1 1 10"] .
+  op _,_ : Set Set   -> Set  [assoc comm metadata "1 1 0"] .
+  op {_} : Semigroup      -> Set  [metadata "1 1"].
+
+  var S : Set . vars L P Q : Semigroup .
+
+  eq L L   = L .
+  ceq L P Q = L Q if {L} = {Q}  /\ {L P} = {L} .
+  eq S , S = S .
+  eq {L P} = {L} , {P} .
+endfth
+
+load ../../mta.maude
+
+(check-poly IDEMPOTENT-SEMIGROUP .)

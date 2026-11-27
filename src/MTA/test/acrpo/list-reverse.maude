@@ -1,0 +1,23 @@
+set include BOOL off .
+
+fmod GENERIC-LIST is
+  sorts Element List .
+  subsorts Element < List .
+  op a : -> Element [ctor metadata "1"] .
+  op b : -> Element [ctor metadata "2"] .
+  op c : -> Element [ctor metadata "3"] .
+  op nil : -> List [ctor metadata "4"] .
+  op _;_  : List List -> List [metadata "5 lex(2 1)"] .
+  op _;_  : List Element -> List [ctor metadata "5 lex(2 1)"] .
+  ---
+  var L P Q : List .
+  ---
+  eq L ; (P ; Q) = (L ; P) ; Q .
+  eq L ; nil = L .
+  eq nil ; L = L .
+endfm
+
+load ../../mta.maude
+(check-AvCrpo GENERIC-LIST .)
+
+    

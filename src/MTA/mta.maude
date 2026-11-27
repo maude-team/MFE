@@ -1,0 +1,128 @@
+load full-maude.maude
+load substitution.maude
+load prelude-aux.maude
+load vs-wf-check.maude
+load poly.maude
+load acrpo.maude
+
+fmod MTA-GRAMMAR is
+  pr FULL-MAUDE-SIGN .
+  op check-AvCrpo_. : @ModExp@ -> @Command@ [ctor] .
+  op check-poly_.   : @ModExp@ -> @Command@ [ctor] .
+endfm
+
+fmod GET-MODULE is
+  pr DATABASE .        --- extract modules from FULL-MAUDE database
+  pr MOD-EXP-PARSING . --- parse module expression
+  op flat-module : Database ModuleExpression        -> [Module] .
+  op flat-module : Tuple{Database,ModuleExpression} -> [Module] .
+  op user-module : Database ModuleExpression        -> [Module] .
+  op user-module : Tuple{Database,ModuleExpression} -> [Module] .
+  var DB : Database . var ME : ModuleExpression .
+  eq flat-module(DB,ME)       = flat-module(evalModExp(ME,DB)) .
+  eq flat-module(< DB ; ME >) = getFlatModule(ME,DB) .
+  eq user-module(DB,ME)       = user-module(evalModExp(ME,DB)) .
+  eq user-module(< DB ; ME >) = getTopModule(ME,DB) .
+endfm
+
+mod MTA-UI-AUX is
+  pr DATABASE-HANDLING .
+  pr GET-MODULE .
+
+  op getmod       : Database Term -> [Module] .
+  op parse        : NeQidList     -> [Term]   .
+  op TOOL-GRAMMAR :               -> Module   .
+  op welcome-msg  :               -> QidList  .
+  op syntax-err   : QidList       -> QidList  .
+
+  var NL : NeQidList . var T : Term . var DB : Database .
+
+  eq getmod(DB,T) = flat-module(DB,parseModExp(T)) .
+
+  eq TOOL-GRAMMAR = addImports((including 'MTA-GRAMMAR .),BUBBLES) .
+
+ ceq parse(NL) = getTerm(metaParse(TOOL-GRAMMAR,NL,'@Input@))
+  if metaParse(TOOL-GRAMMAR,NL,'@Input@) :: ResultPair .
+
+  eq welcome-msg =
+      ('\n '\t '\s '\s '\s '\s 'Maude 'Polynomial 'AvC-RPO 'Termination 'Assistant
+       'v0.2 '-- 'Feb. '21st '2018 '\n) .
+
+  eq syntax-err(NL) =
+      ('\r 'Warning: printSyntaxError(metaParse(TOOL-GRAMMAR,NL,'@Input@), NL)
+       '\n '\r 'Error: '\o 'No 'parse 'for 'input. '\n) .
+endm
+
+mod MTA-UI is
+  inc LOOP-MODE   .
+  pr DATABASE-HANDLING .
+  pr MTA-UI-AUX .
+  pr POLYNOMIAL-CHECK .
+  pr ACRPO-CHECK .
+  pr UNSOLVEABLE-EQ-PRINTER .
+
+  subsort Object < State .
+
+  op o        : -> Oid    [ctor] .
+  op MTA-init : -> System .
+
+  var NL : NeQidList     . var O    : Oid     . var AS : AttributeSet  .
+  var X  : DatabaseClass . var L L' : QidList . var DB : Database .
+  var T  : Term . var M : Module .
+
+  eq MTA-init = [nil, < o : Database | db : initialDatabase,
+                 input : nilTermList, output : nil,
+                 default : 'CONVERSION >, welcome-msg] .
+
+  rl [input] :
+     [NL, < O : X | db : DB, input : nilTermList, output : nil, AS >, L']
+  =>
+     if parse(NL) :: Term then
+       [nil, < O : X | db : DB, input : parse(NL), output : nil, AS >, L']
+     else
+       [nil, < O : X | db : DB, input : nilTermList, output : syntax-err(NL), AS >, L']
+     fi .
+
+  rl [output] :
+     [L, < O : X | output : (NL), AS >, L']
+  =>
+     [L, < O : X | output : nil,  AS >, (L' NL)] .
+
+  rl [check-poly-term] :
+     [L, < O : X | db : DB , input : ('check-poly_.[T]), output : nil, AS >, L']
+  =>
+     if polyMetadata(getmod(DB,T)) :: Map{QidTypeListPair,NeNatList} then
+       if poly-check-eqs(removeIds(getmod(DB,T),all)) == none then
+         [L, < O : X | db : DB , input : nilTermList, output : ('Module 'is 'terminating 'by 'polynomial 'order), AS >, L']
+       else
+         [L, < O : X | db : DB , input : nilTermList,
+            output : ('The 'following 'equations 'could 'not 'be 'proved 'terminating: '\n
+                       ---(eMetaPrettyPrint(getmod(DB,T),poly-check-eqs(removeIds(getmod(DB,T),all))))
+		       print-unsolveable-eqs(getmod(DB,T))), AS >, L']
+       fi
+     else
+       [L, < O : X | db : DB , input : nilTermList, output : ('Polynomial 'Metadata 'Invalid 'Or 'Module 'Not 'Found), AS >, L']
+     fi .
+
+  op acrpo-check-eqs  : Module -> [EquationSet] .
+  op acrpo-check-eqs1 : Module -> [EquationSet] .
+  eq acrpo-check-eqs (M) = acrpo-check-eqs1(removeIds(reallocateArgs(M),all)) .
+  eq acrpo-check-eqs1(M) = acrpo-check-eqs(eraseRls(eraseEqs(M)),getEqs(M)) .
+
+  rl [check-acrpo-term] :
+     [L, < O : X | db : DB , input : ('check-AvCrpo_.[T]), output : nil, AS >, L']
+  =>
+     if aac-compWithOrd(removeIds(reallocateArgs(eraseRls(eraseEqs(getmod(DB,T)))),all)) :: FModule then
+       if acrpo-check-eqs(getmod(DB,T)) == none then
+         [L, < O : X | db : DB , input : nilTermList, output : ('Module 'is 'terminating 'by 'AvC-RPO 'order), AS >, L']
+       else
+         [L, < O : X | db : DB , input : nilTermList,
+            output : ('The 'following 'equations 'could 'not 'be 'proved 'terminating: '\n
+                       eMetaPrettyPrint(getmod(DB,T),acrpo-check-eqs(getmod(DB,T)))), AS >, L']
+       fi
+     else
+       [L, < O : X | db : DB , input : nilTermList, output : ('AvC-RPO 'Metadata 'Invalid 'Or 'Module 'Not 'Found), AS >, L']
+     fi .
+endm
+
+loop MTA-init .
