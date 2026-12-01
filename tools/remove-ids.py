@@ -11,7 +11,7 @@ Process:
 2. Run fm36/full-maude on the input file (loaded as Full Maude input)
 3. Send "rm ids MODULE-NAME ." on stdin
 4. Parse the transformed module from stdout, and join the kind variables
-   that Full Maude 3.6 prints split ('X: [Nat ]' -> 'X:[Nat]')
+   if they come out split ('X: [Nat ]' -> 'X:[Nat]')
 5. Write the result to a new file with header comments
 
 Usage: remove-ids.py <input-file.maude>

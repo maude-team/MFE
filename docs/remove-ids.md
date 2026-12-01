@@ -14,9 +14,9 @@ tools/remove-ids.py <input-file.maude>
    which Full Maude 3.6 reads as its own input (Core Maude syntax, no parentheses), so
    a `set include BOOL off .` in the file is honoured.
 3. Sends `rm ids MODULE .` on standard input.
-4. Takes the module from the output. Full Maude 3.6 prints with `printTokens`, which
-   separates all tokens, so kind variables come out as `X: [Nat ]`; the script joins
-   them again (`X:[Nat]`) so that Maude can read the file.
+4. Takes the module from the output. Kind variables are joined as `X:[Nat]` if they come
+   out split (`X: [Nat ]`, as Full Maude 3.6 printed them until December 2026), so that
+   Maude can read the file.
 5. Writes the module, preceded by `set include BOOL off .` (the module is flat and
    already contains what it imported).
 
