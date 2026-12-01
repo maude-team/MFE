@@ -1,11 +1,10 @@
 # libceta crash on AC tree automata
 
-**Status (2026-11-26):** root cause found, fixed and tested locally. The fix is commit
-`1a44d50` on branch `fix-posidx-overflow` in `~/git/ceta` (not pushed). The patch is
-`0001-fix-zero_complement-overflow-and-empty-vector-access.patch`. To send to Rubén
-(fadoss/ceta).
+**Status (2026-12-01):** root cause found, fixed and tested; reported to Rubén
+(fadoss/ceta), who will fix it upstream. The fix is `fix-zero_complement-overflow-and-empty-vector-access.patch`
+(against fadoss/ceta `e0c231a`), with `posidx[dim]` as Rubén prefers.
 
-**Installed (2026-11-27):** the patched `libceta.dylib` and `libceta.a` are in
+**Installed (2026-12-01):** the patched `libceta.dylib` and `libceta.a` are in
 `/opt/homebrew/lib`; the originals are kept there as `libceta.*.bak-20261028`. To undo:
 `cd /opt/homebrew/lib && mv libceta.dylib.bak-20261028 libceta.dylib && mv libceta.a.bak-20261028 libceta.a`.
 
@@ -41,7 +40,9 @@ Backtrace (all frames inside libceta except the hook):
 
 ## Fix
 
-- `posidx` becomes `vector<size_t>` with `dim` entries.
+- `posidx` gets `dim` entries: `size_t posidx[dim];` (Rubén's choice; a first version of
+  the fix used `vector<size_t>(dim)`). It is not among the zero-length arrays below:
+  `zero_complement` is not reached with `dim == 0` in these tests.
 - Every `&v[0]` becomes `v.data()` (sls.cc, ac_parser.hh, parikh.hh; 15 places).
 
 Left as is: UBSan still reports zero-length variable-length arrays (`int a[0]` when

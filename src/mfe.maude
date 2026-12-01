@@ -53,7 +53,7 @@ endm
 fmod MFE-BANNER is
   pr STRING .
   op mfe-banner : -> String .
-  eq mfe-banner = "The Maude Formal Environment 3.0" .
+  eq mfe-banner = "The Maude Formal Environment 3.1" .
 endfm
 
 

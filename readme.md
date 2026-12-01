@@ -6,13 +6,13 @@ The *Maude Formal Environment* (MFE) is an executable and highly extensible soft
 
 | Component | Version |
 |---|---|
-| MFE | 3.0, on Full Maude 3.6 |
+| MFE | 3.1, on Full Maude 3.6 |
 | CRC, Church-Rosser Checker | 3t (Feb 14 2026) |
 | ChC, Coherence Checker | 3t (Feb 14 2026) |
 | SCC, Sufficient Completeness Checker | 2b (Feb 14 2026) |
 | MTA, Maude Termination Assistant | 0.2 (Feb 21 2018), Gutiérrez, Meseguer, Skeirik |
 
-The banners printed at start-up give the same versions. MTT (the Maude Termination Tool) is still in the sources but not enabled.
+The banners printed at start-up give the same versions. MTT (the Maude Termination Tool) is in the sources but disabled: it needs a hook to connect with external tools that is being replaced, and it will connect to them through the Python bindings.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ The SCC can also be run without the rest of MFE, with `src/SCC/scc [file ...]` (
 | `src/CRChC/crchc.maude` | Church-Rosser and coherence checkers |
 | `src/SCC/` | Sufficient completeness checker: `scc-checker.maude` (the checker), `scc-covered-case.maude` (the restrictions it covers), `scc-mfe.maude` (its MFE part), `scc.maude` and `scc` (the checker on its own) |
 | `src/MTA/` | Maude Termination Assistant: its checks (`acrpo.maude`, `poly.maude` and auxiliary files, from MTA 0.2) and `mta.maude` |
-| `src/MTT/` | Maude Termination Tool (not enabled) |
+| `src/MTT/` | Maude Termination Tool (disabled, see Versions) |
 | `examples/` | Examples; `examples/scc/` has the hierarchical sufficient completeness specifications (`*-sc.maude`) |
 | `tests/` | Regression tests (`tests/run-tests.py`): `scc/`, `crc/`, `chc/` and `mta/` |
 | `tools/` | `check-scc-crc.py` (SCC and CRC on a module of a file) and `remove-ids.py` (Full Maude's `rm ids` on a module) |

@@ -1,28 +1,3 @@
-From 1a44d5089ff15ddf2b901c03bad4014b26e394e4 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Paco=20Dura=CC=81n?= <narudocap@gmail.com>
-Date: Thu, 26 Nov 2026 22:55:22 +0100
-Subject: [PATCH] Fix stack overflow in zero_complement and &v[0] on empty
- vectors
-
-- zero_complement: posidx was a VLA of dim - 1 entries, but up to dim
-  indices are stored in it (positive periods among the first np columns
-  plus the nonzero columns in [np, dim)). With dim == 1 it had length 0.
-  The overflow corrupted the stack, so AC automata crashed later and
-  nondeterministically. Use a vector of dim entries.
-- Replace &v[0] by v.data(): with dim == 0, intersect() took &ix[0] of an
-  empty constant vector, which hardened libc++ (current Xcode) traps on
-  even in release builds (brk #1 in intersect(linear_set_group, ...)).
-
-Found with ASan/UBSan and _LIBCPP_HARDENING_MODE_DEBUG on SCC automata
-for modules with AC symbols.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- ceta/ac_parser.hh |  6 +++---
- ceta/parikh.hh    |  4 ++--
- ceta/sls.cc       | 23 ++++++++++++++---------
- 3 files changed, 19 insertions(+), 14 deletions(-)
-
 diff --git a/ceta/ac_parser.hh b/ceta/ac_parser.hh
 index b22a2b2..4b65fba 100644
 --- a/ceta/ac_parser.hh
@@ -76,7 +51,7 @@ index 9adc8dc..68d5ec3 100644
            }
            // Add group to semilinear set.
 diff --git a/ceta/sls.cc b/ceta/sls.cc
-index b7d8777..d50e77a 100644
+index b7d8777..cde354d 100644
 --- a/ceta/sls.cc
 +++ b/ceta/sls.cc
 @@ -89,7 +89,7 @@ namespace ceta {
@@ -124,21 +99,19 @@ index b7d8777..d50e77a 100644
          }
  
          // Add periods to new_group
-@@ -1042,7 +1042,12 @@ namespace impl {
+@@ -1042,7 +1042,10 @@ namespace impl {
  
        // Indices stores which indices to check in solution. If a vector is
        // positive at one of these indices, then add it is a constant.
 -      size_t posidx[dim-1];
 +      // Up to dim indices are stored below (positive periods among the
-+      // first np columns plus nonzero columns in [np, dim)), so the buffer
-+      // needs dim entries. It used to be a VLA of dim - 1 entries, which
-+      // overflowed the stack (and has length 0 when dim == 1).
-+      vector<size_t> posidxBuffer(dim);
-+      size_t* posidx(posidxBuffer.data());
++      // first np columns plus nonzero columns in [np, dim)), so the array
++      // needs dim entries (it had dim - 1, which overflowed the stack).
++      size_t posidx[dim];
        size_t* posidxEnd(posidx);
  
        // Initialize posidx
-@@ -1074,8 +1079,8 @@ namespace impl {
+@@ -1074,8 +1077,8 @@ namespace impl {
                // insert_constant and period will just add first g.dim()
                // values to new_group
                if (isCons)
@@ -149,7 +122,7 @@ index b7d8777..d50e77a 100644
              }
            }
          }
-@@ -1197,7 +1202,7 @@ namespace impl {
+@@ -1197,7 +1200,7 @@ namespace impl {
  
        // Copy periods from orig into copy
        for (const auto& i : group.periods())
@@ -158,6 +131,3 @@ index b7d8777..d50e77a 100644
        result.insert(copy);
      }
      return result;
--- 
-2.54.0 (Apple Git-157)
-
