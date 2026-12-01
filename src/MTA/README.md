@@ -36,7 +36,8 @@ MFE> check-poly FOO .
 ```
 
 The tests of the archive are in `tests/mta` (all of them give the results of the original
-MTA, except `poly/idem-semigroup.maude`, a theory on which Full Maude 3.6 hangs).
+MTA, except `poly/idem-semigroup.maude`, a theory with equations, on which Full Maude 3.6
+hangs; see Full Maude's `fm36/bug-reports/theory-with-statements-hangs`).
 
 The precedence is the number in each operator's `metadata` (`metadata "3"`, with an optional
 `lex(2 1)` status, written without a space before the parenthesis). What `acrpo.maude` does

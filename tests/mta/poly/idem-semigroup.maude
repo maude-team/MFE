@@ -1,6 +1,6 @@
 ---- MTA test, not run by run-tests.py: Full Maude 3.6 hangs when it enters a
----- theory (fth) with an assoc operator and an equation (see Full Maude's
----- KNOWN-ISSUES.md).  The original MTA proves it terminating by
+---- theory with an equation (see Full Maude's
+---- fm36/bug-reports/theory-with-statements-hangs).  The original MTA proves it terminating by
 ---- polynomial order.  Rename it to .fm when that is fixed.
 
 set include BOOL off .
