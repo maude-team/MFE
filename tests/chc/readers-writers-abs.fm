@@ -1,0 +1,19 @@
+---- CHC regression test (run with ../run-tests.py), from the Maude manual
+---- examples (readers-writers-abs.crchc.fm)
+set include BOOL off .
+  ---- from the book All About Maude
+  ---- from the Maude Manual
+  ---- by the Maude team
+  ---- Checked Church-Rooser using the CRC (crchc2a.maude)
+  ---- Checked coherent using the ChC (crchc2a.maude)
+
+  load readers-writers-abs.maude
+  
+  
+  
+ select tool CRC .
+check Church-Rosser READERS-WRITERS-ABS .
+
+
+ select tool ChC .
+check coherence READERS-WRITERS-ABS .

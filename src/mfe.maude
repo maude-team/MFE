@@ -746,14 +746,14 @@ omod MFE-CRC is
        fi .
 
   rl [showCRCCPs] :
-    < O : CRC | module : M, cps : CPS >
+    < O : V@10:CRC | module : M, cps : CPS, A@10:AttributeSet >
     (to O from O' : ('show`critical`pairs`..@Command@))
-    => < O : CRC | module : M, cps : CPS >
+    => < O : V@10:CRC | module : M, cps : CPS, A@10:AttributeSet >
        genShowCPsMsg(O', O, M, CPS, '=, false) .
   rl [showCRCCPs] :
-    < O : CRC | module : M, cps : CPS >
+    < O : V@10:CRC | module : M, cps : CPS, A@10:AttributeSet >
     (to O from O' : ('show`all`critical`pairs`..@Command@))
-    => < O : CRC | module : M, cps : CPS >
+    => < O : V@10:CRC | module : M, cps : CPS, A@10:AttributeSet >
        genShowCPsMsg(O', O, M, CPS, '=, true) .
 
   op genShowCPsMsg : Oid Oid Module CritPairSet Qid Bool -> Msg .
@@ -800,14 +800,14 @@ omod MFE-CRC is
                               'One 'of 'the 'checking 'commands 'must 'be 'successfully 'executed 'previously. '\n)) .
 
   rl [showCRCMAs] :
-    < O : CRC | module : M, mas : MAS >
+    < O : V@10:CRC | module : M, mas : MAS, A@10:AttributeSet >
     (to O from O' : ('show`membership`assertions`..@Command@))
-    => < O : CRC | module : M, mas : MAS >
+    => < O : V@10:CRC | module : M, mas : MAS, A@10:AttributeSet >
        genShowMAsMsg(O', O, M, MAS, false) .
   rl [showCRCMAs] :
-    < O : CRC | module : M, mas : MAS >
+    < O : V@10:CRC | module : M, mas : MAS, A@10:AttributeSet >
     (to O from O' : ('show`all`membership`assertions`..@Command@))
-    => < O : CRC | module : M, mas : MAS >
+    => < O : V@10:CRC | module : M, mas : MAS, A@10:AttributeSet >
        genShowMAsMsg(O', O, M, MAS, true) .
 
   op genShowMAsMsg : Oid Oid Module MembAssertSet Bool -> Msg .
@@ -826,23 +826,23 @@ omod MFE-CRC is
           fi) .
 
   rl [crc-show-state] :
-    < O : CRC | module : M >
+    < O : V@10:CRC | module : M, A@10:AttributeSet >
     to O from O' : printState
-    => < O : CRC | module : M >
+    => < O : V@10:CRC | module : M, A@10:AttributeSet >
        to O' from O : state(
          '- 'Church-Rosser 'check 'for eMetaPrettyPrint(getName(M)) ': '\n
-           makeCRCmessage(< O : CRC | module : M >, Church-Rosser)) .
+           makeCRCmessage(< O : V@10:CRC | module : M, A@10:AttributeSet >, Church-Rosser)) .
 
   sort CRCcheckType .
   ops confluence sort-decreasingness Church-Rosser : -> CRCcheckType .
 
   op makeCRCmessage : Object CRCcheckType -> QidList .
-  eq makeCRCmessage(< O : CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
-                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >, Church-Rosser)
-    = makeCRCmessage(< O : CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
-                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >, confluence)
-      makeCRCmessage(< O : CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
-                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >, sort-decreasingness)
+  eq makeCRCmessage(< O : V@10:CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
+                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >, Church-Rosser)
+    = makeCRCmessage(< O : V@10:CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
+                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >, confluence)
+      makeCRCmessage(< O : V@10:CRC | module : M, cps : CPS, cp-reg : CPReg, requester : OS,
+                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >, sort-decreasingness)
       if (CPS == none or (3B' == true and 3B == true)) and 3B'' == true
       then if CPReg == empty
            then mfe-success('The 'module 'is 'therefore 'Church-Rosser.) '\n
@@ -852,7 +852,7 @@ omod MFE-CRC is
            fi
       else nil
       fi .
-  eq makeCRCmessage(< O : CRC | module : M, cps : CPS, terminating : 3B, locally-confluent : 3B' >, confluence) ---- confluence-requester : OS,
+  eq makeCRCmessage(< O : V@10:CRC | module : M, cps : CPS, terminating : 3B, locally-confluent : 3B', A@10:AttributeSet >, confluence) ---- confluence-requester : OS,
     = if CPS == none
       then 'There 'are 'no 'critical 'pairs. '\n
            '\b 'The 'specification 'is 'confluent. '\o '\n
@@ -868,7 +868,7 @@ omod MFE-CRC is
                 eMetaPrettyPrint(M, '=, pendingCPs(CPS), false)
            fi
       fi .
-  eq makeCRCmessage(< O : CRC | module : M, mas : MAS, sort-decreasing : 3B'' >, sort-decreasingness) ---- , sort-decreasingness-requester : OS
+  eq makeCRCmessage(< O : V@10:CRC | module : M, mas : MAS, sort-decreasing : 3B'', A@10:AttributeSet >, sort-decreasingness) ---- , sort-decreasingness-requester : OS
     = if 3B'' == true
       then 'The 'module 'is 'sort-decreasing. '\n
            ---- (to OS \ TS["MFE"] from O : module M is sort-decreasing)
@@ -880,8 +880,8 @@ omod MFE-CRC is
       fi .
 
   op makeCRCmessage : Set{Oid} Object CRCcheckType -> Configuration .
-  eq makeCRCmessage(OS, < O : CRC | module : M, cps : CPS, cp-reg : CPReg,
-                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >, Church-Rosser)
+  eq makeCRCmessage(OS, < O : V@10:CRC | module : M, cps : CPS, cp-reg : CPReg,
+                       terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >, Church-Rosser)
     = if (CPS == none or (3B' == true and 3B == true)) and 3B'' == true
       then if CPReg == empty
            then (to OS from O : module getName(M) is Church-Rosser)
@@ -889,7 +889,7 @@ omod MFE-CRC is
            fi
       else none
       fi .
-  eq makeCRCmessage(OS, < O : CRC | module : M, cps : CPS, terminating : 3B, locally-confluent : 3B' >, confluence)
+  eq makeCRCmessage(OS, < O : V@10:CRC | module : M, cps : CPS, terminating : 3B, locally-confluent : 3B', A@10:AttributeSet >, confluence)
     = if CPS == none
       then (to OS from O : module getName(M) is confluent)
       else if 3B' == true
@@ -900,7 +900,7 @@ omod MFE-CRC is
            else none
            fi
       fi .
-  eq makeCRCmessage(OS, < O : CRC | module : M, mas : MAS, sort-decreasing : 3B'' >, sort-decreasingness)
+  eq makeCRCmessage(OS, < O : V@10:CRC | module : M, mas : MAS, sort-decreasing : 3B'', A@10:AttributeSet >, sort-decreasingness)
     = if 3B'' == true
       then (to OS from O : module getName(M) is sort-decreasing)
       else none
@@ -1054,14 +1054,14 @@ omod MFE-CRC is
 
   crl [crc-check] :
     ---- a module with the same name (perhaps the same module) was previously checked
-    < OCRC : CRCBroker | tools : TS, reg : ((MN |-> O), MNReg) >
-    < O : CRC | original-module : M',
+    < OCRC : V@10:CRCBroker | tools : TS, reg : ((MN |-> O), MNReg), A@10:AttributeSet >
+    < O : V@11:CRC | original-module : M',
                   requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
-                  cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg >
+                  cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg, A@11:AttributeSet >
     (to OCRC from O' : crc(M, CRCCT))
     => if M == M'
-       then < OCRC : CRCBroker | tools : TS, reg : ((MN |-> O), MNReg) >
-            < O : CRC | original-module : M',
+       then < OCRC : V@10:CRCBroker | tools : TS, reg : ((MN |-> O), MNReg), A@10:AttributeSet >
+            < O : V@11:CRC | original-module : M',
                 if CRCCT == Church-Rosser
                 then requester : (OS, O'), confluence-requester : OS', sort-decreasingness-requester : OS''
                 else if CRCCT == confluence
@@ -1073,15 +1073,15 @@ omod MFE-CRC is
                           sort-decreasingness-requester : (OS'', O')
                      fi
                 fi,
-                cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg >
+                cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg, A@11:AttributeSet >
             makeCRCmessage((OS, O') \ TS["MFE"],
-              < O : CRC | original-module : M',
+              < O : V@11:CRC | original-module : M',
                   requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
-                  cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg >, CRCCT)
+                  cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg, A@11:AttributeSet >, CRCCT)
             to TS["MFE"] from O :
                    output(
                      'Church-Rosser 'check 'for eMetaPrettyPrint(getName(M)) '\n
-                     makeCRCmessage(< O : CRC | module : M', requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'', cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg >,
+                     makeCRCmessage(< O : V@11:CRC | module : M', requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'', cps : CPS, mas : MAS, cp-reg : CPReg, ma-reg : MAReg, A@11:AttributeSet >,
                        CRCCT))
        else ---- The CRC object is removed
             (to TS["MFE"] from OCRC :
@@ -1092,7 +1092,7 @@ omod MFE-CRC is
             ---- the association of module name in the reg map is removed, the applyCRCResult
             ---- will add it again if the check goes fine
             applyCRCResult(O',
-              < OCRC : CRCBroker | tools : TS, reg : MNReg >,
+              < OCRC : V@10:CRCBroker | tools : TS, reg : MNReg, A@10:AttributeSet >,
               CRCCT,
               $processCRCcheck(M),
               M)
@@ -1147,13 +1147,13 @@ omod MFE-CRC is
   ---- trust
 
   rl [trust] :
-    < O : CRCBroker | current : O', tools : TS >
-    < O' : CRC | module : M, requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
-                   locally-confluent : 3B, sort-decreasing : 3B', terminating : 3B'' >
+    < O : V@10:CRCBroker | current : O', tools : TS, A@10:AttributeSet >
+    < O' : V@11:CRC | module : M, requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
+                   locally-confluent : 3B, sort-decreasing : 3B', terminating : 3B'', A@11:AttributeSet >
     (to O from O'' : ('trust`..@Command@))
-    => < O : CRCBroker | current : O', tools : TS >
-       < O' : CRC | module : M, requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
-                      locally-confluent : true, sort-decreasing : true, terminating : 3B'' >
+    => < O : V@10:CRCBroker | current : O', tools : TS, A@10:AttributeSet >
+       < O' : V@11:CRC | module : M, requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
+                      locally-confluent : true, sort-decreasing : true, terminating : 3B'', A@11:AttributeSet >
        if 3B =/= true then to TS["MFE"] from O' : output('The 'module eMetaPrettyPrint(getName(M)) 'is 'trusted 'to 'be 'locally-confluent) else none fi
        if 3B' =/= true then to TS["MFE"] from O' : output('The 'module eMetaPrettyPrint(getName(M)) 'is 'trusted 'to 'be 'sort-decreasing) else none fi
        if 3B'' == true
@@ -1167,11 +1167,11 @@ omod MFE-CRC is
   ---- handling of messages submitting goals to from the CRC to the ITP and MTT
 
   rl [submitCRCPOs] :
-    < O : CRCBroker | current : O', tools : TS >
-    < O' : CRC | original-module : M, module : M', cps : CPS, mas : MAS, terminating : 3B >
+    < O : V@10:CRCBroker | current : O', tools : TS, A@10:AttributeSet >
+    < O' : V@11:CRC | original-module : M, module : M', cps : CPS, mas : MAS, terminating : 3B, A@11:AttributeSet >
     (to O from O'' : ('submit`..@Command@))
-    => < O : CRCBroker | current : O', tools : TS >
-       < O' : CRC | original-module : M, module : M', cps : CPS, mas : MAS, terminating : 3B >
+    => < O : V@10:CRCBroker | current : O', tools : TS, A@10:AttributeSet >
+       < O' : V@11:CRC | original-module : M, module : M', cps : CPS, mas : MAS, terminating : 3B, A@11:AttributeSet >
        genToITPMsg(TS["ITP"], O'', O', M', CPS, '=)
        genToITPMsg(TS["ITP"], O'', O', M', MAS)
        if 3B == maybe then genToMTTMsg(TS["MTT"], O'', O', M) else none fi .
@@ -1225,30 +1225,30 @@ omod MFE-CRC is
   ---- broker), and the asnwer is received by this object as well.
   ---- TODO registered-as messages could not correspond to .
   crl [registered] :
-    < O : CRC | cp-reg : Reg, cps : (CP CPS) >
+    < O : V@10:CRC | cp-reg : Reg, cps : (CP CPS), A@10:AttributeSet >
     (to O from O' : goal Id registered-as Id')
-    => < O : CRC | cp-reg : insert(Id', Id, Reg), cps : (CP CPS) >
+    => < O : V@10:CRC | cp-reg : insert(Id', Id, Reg), cps : (CP CPS), A@10:AttributeSet >
     if getId(CP) = Id .
   crl [registered] :
-    < O : CRC | ma-reg : Reg, mas : (MA MAS) >
+    < O : V@10:CRC | ma-reg : Reg, mas : (MA MAS), A@10:AttributeSet >
     (to O from O' : goal Id registered-as Id')
-    => < O : CRC | ma-reg : insert(Id', Id, Reg), mas : (MA MAS) >
+    => < O : V@10:CRC | ma-reg : insert(Id', Id, Reg), mas : (MA MAS), A@10:AttributeSet >
     if getId(MA) = Id .
 
   ---- Once a goal is proven in the ITP it sends a goal proved message.
   rl [cp-proved-joinable] :
-    < O''' : CRCBroker | tools : TS >
-    < O : CRC | requester : OS, confluence-requester : OS',
+    < O''' : V@10:CRCBroker | tools : TS, A@10:AttributeSet >
+    < O : V@11:CRC | requester : OS, confluence-requester : OS',
                   module : M, cp-reg : (Id |-> Id', Reg), cps : CPS,
-                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >
+                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@11:AttributeSet >
     (to O from O' : goal Id proved)
-    => < O''' : CRCBroker | tools : TS >
+    => < O''' : V@10:CRCBroker | tools : TS, A@10:AttributeSet >
        (to TS["MFE"] from O : output('The 'critical 'pair qid(Id') 'has 'been 'discharged. '\n))
        ---- if the proof has been completed it informs the requester
        if pendingCPs(mark(Id', CPS, proved)) == none
-       then < O : CRC | requester : OS, confluence-requester : OS',
+       then < O : V@11:CRC | requester : OS, confluence-requester : OS',
                           module : M, cp-reg : (Id |-> Id', Reg), cps : mark(Id', CPS, proved),
-                          terminating : 3B, locally-confluent : true, sort-decreasing : 3B'' >
+                          terminating : 3B, locally-confluent : true, sort-decreasing : 3B'', A@11:AttributeSet >
             if (3B == true)
             then if 3B'' == true
                  then (to OS from O''' : module getName(M) is ground-Church-Rosser)
@@ -1256,45 +1256,45 @@ omod MFE-CRC is
                  fi
             else none
             fi
-       else < O : CRC | requester : OS, confluence-requester : OS',
+       else < O : V@11:CRC | requester : OS, confluence-requester : OS',
                           module : M, cp-reg : (Id |-> Id', Reg), cps : mark(Id', CPS, proved),
-                          terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >
+                          terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@11:AttributeSet >
        fi .
   rl [ma-discharged] :
-    < O''' : CRCBroker | tools : TS >
-    < O : CRC | requester : OS, sort-decreasingness-requester : OS',
+    < O''' : V@10:CRCBroker | tools : TS, A@10:AttributeSet >
+    < O : V@11:CRC | requester : OS, sort-decreasingness-requester : OS',
                   module : M, cps : CPS, ma-reg : (Id |-> Id', Reg), mas : MAS,
-                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >
+                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@11:AttributeSet >
     (to O from O' : goal Id proved)
-    => < O''' : CRCBroker | tools : TS >
+    => < O''' : V@10:CRCBroker | tools : TS, A@10:AttributeSet >
        (to TS["MFE"] from O : output('The 'membership 'assertion qid(Id') 'has 'been 'discharged. '\n))
        ---- if the proof has been completed it informs the requester
        if pendingMAs(mark(Id', MAS, proved)) == none
-       then < O : CRC | requester : OS, sort-decreasingness-requester : OS',
+       then < O : V@11:CRC | requester : OS, sort-decreasingness-requester : OS',
                           module : M, cps : CPS, ma-reg : (Id |-> Id', Reg), mas : mark(Id', MAS, proved),
-                          terminating : 3B, locally-confluent : 3B', sort-decreasing : true >
+                          terminating : 3B, locally-confluent : 3B', sort-decreasing : true, A@11:AttributeSet >
             (to OS' from O''' : module getName(M) is ground-sort-decreasing)
             if 3B == true and 3B' == true
             then (to OS from O''' : module getName(M) is ground-Church-Rosser)
             else none
             fi
-       else < O : CRC | requester : OS, sort-decreasingness-requester : OS',
+       else < O : V@11:CRC | requester : OS, sort-decreasingness-requester : OS',
                           module : M, cps : CPS, ma-reg : (Id |-> Id', Reg), mas : mark(Id', MAS, proved),
-                          terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >
+                          terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@11:AttributeSet >
        fi .
 
   ---- Once a module is proven terminating in the MTT it sends a module-is-terminating message.
   ---- A similar rule should be added for the compelte module
   rl [terminating] :
-    < O : CRC | requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
+    < O : V@10:CRC | requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
                   module : M, cps : CPS, cp-reg : CPReg, ma-reg : MAReg, mas : MAS,
-                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'' >
-    < O' : CRCBroker | tools : TS >
+                  terminating : 3B, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >
+    < O' : V@11:CRCBroker | tools : TS, A@11:AttributeSet >
     (to O from O'' : module MN is terminating functional part true)
-    => < O' : CRCBroker | tools : TS >
-       < O : CRC | requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
+    => < O' : V@11:CRCBroker | tools : TS, A@11:AttributeSet >
+       < O : V@10:CRC | requester : OS, confluence-requester : OS', sort-decreasingness-requester : OS'',
                   module : M, cps : CPS, cp-reg : CPReg, ma-reg : MAReg, mas : MAS,
-                  terminating : true, locally-confluent : 3B', sort-decreasing : 3B'' >
+                  terminating : true, locally-confluent : 3B', sort-decreasing : 3B'', A@10:AttributeSet >
        (to TS["MFE"] from O' : output('The 'functional 'part 'of 'module eMetaPrettyPrint(MN) 'has 'been 'checked 'terminating. '\n))
        ---- if the proof has been completed it informs the requester
        if 3B' == true and 3B'' == true
@@ -1315,9 +1315,9 @@ omod MFE-CRC is
 
   --- Free constructors are not required by the CRC
   rl [free-constructors] :
-    < O' : CRC | none >
+    < O' : V@10:CRC | A@10:AttributeSet >
     (to O' from O : module MN has free equational constructors)
-    => < O' : CRC | none > .
+    => < O' : V@10:CRC | A@10:AttributeSet > .
 
   rl [out] :
     < O : X@MFE | Atts@MFE >
@@ -2167,9 +2167,9 @@ omod MFE-SCC is
         (to O' from O : output(mfe-cc-help)) .
 
   op showStateSCC : Object -> QidList .
-  eq showStateSCC( < O : SCC | module : M, sc-result : SCCRes, free-result : CFCRes,
+  eq showStateSCC( < O : V@10:SCC | module : M, sc-result : SCCRes, free-result : CFCRes,
                      eq-sound : isSound, eq-complete : isComplete, eq-terminating : B,
-                     eq-sort-decreasing : B', trusted : B'' > )
+                     eq-sort-decreasing : B', trusted : B'', A@10:AttributeSet > )
    = auxShowStateSCC(M,SCCRes,CFCRes,isSound,isComplete,B,B',B'') .
   eq showStateSCC(OBJ:Object)
    = nil [owise] .
@@ -2209,10 +2209,10 @@ omod MFE-SCC is
 
   ---- outputs the current state
   rl [scc-show-state] :
-    < O : SCC | none >
+    < O : V@10:SCC | A@10:AttributeSet >
     to O from O' : printState
-    => < O : SCC | none >
-       to O' from O : state(showStateSCC( < O : SCC | none > )) .
+    => < O : V@10:SCC | A@10:AttributeSet >
+       to O' from O : state(showStateSCC( < O : V@10:SCC | A@10:AttributeSet > )) .
 
   crl [check-sc] :
     < O : X@MFE | db : DB, Atts@MFE >
@@ -2250,11 +2250,11 @@ omod MFE-SCC is
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   rl [submitSCCPOs] :
-    < O : SCCBroker | current : O', tools : TS >
-    < O' : SCC | module : M, eq-terminating : B, eq-sort-decreasing : B' >
+    < O : V@10:SCCBroker | current : O', tools : TS, A@10:AttributeSet >
+    < O' : V@11:SCC | module : M, eq-terminating : B, eq-sort-decreasing : B', A@11:AttributeSet >
     (to O from O'' : ('submit`..@Command@))
-    => < O : SCCBroker | current : O', tools : TS >
-       < O' : SCC | module : M, eq-terminating : B, eq-sort-decreasing : B' >
+    => < O : V@10:SCCBroker | current : O', tools : TS, A@10:AttributeSet >
+       < O' : V@11:SCC | module : M, eq-terminating : B, eq-sort-decreasing : B', A@11:AttributeSet >
        if B then none else genToMTTMsg(TS["MTT"], O'', O', M) fi
        if B' then none else genToSDMsg(TS["CRC"], O'', O', M) fi .
 
@@ -2284,14 +2284,14 @@ omod MFE-SCC is
        fi
     if not getName(M) in domain of MNReg .
   crl [check-sc] :
-    < O : SCCBroker | tools : TS, reg : ((MN |-> O''), MNReg) >
-    < O'' : SCC |  module : M', requesters : OS >
+    < O : V@10:SCCBroker | tools : TS, reg : ((MN |-> O''), MNReg), A@10:AttributeSet >
+    < O'' : V@11:SCC | module : M', requesters : OS, A@11:AttributeSet >
     (to O from O' : check sc M)
     => if M == M'
-       then < O : SCCBroker | tools : TS, reg : ((MN |-> O''), MNReg) >
-            < O'' : SCC | module : M', requesters : (O',OS) >
-           (to TS["MFE"] from O : output(showStateSCC( < O'' : SCC | module : M', requesters : (O',OS) > )))
-       else < O : SCCBroker | tools : TS, reg : MNReg >
+       then < O : V@10:SCCBroker | tools : TS, reg : ((MN |-> O''), MNReg), A@10:AttributeSet >
+            < O'' : V@11:SCC | module : M', requesters : (O',OS), A@11:AttributeSet >
+           (to TS["MFE"] from O : output(showStateSCC( < O'' : V@11:SCC | module : M', requesters : (O',OS), A@11:AttributeSet > )))
+       else < O : V@10:SCCBroker | tools : TS, reg : MNReg, A@10:AttributeSet >
             (to O from O' : check sc M)
             ----c TODO: unregister SCC proofs
        fi
@@ -2364,8 +2364,8 @@ omod MFE-SCC is
  ---- It also prints in the terminal an informative message.
   op checkSCCSuccess : Oid Oid Configuration -> Configuration .
   eq checkSCCSuccess( O', O,
-       < O : SCC | module : M, eq-sort-decreasing : B, eq-terminating : B', trusted : false, requesters : OS,
-         sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound, eq-complete : isComplete > )
+       < O : V@10:SCC | module : M, eq-sort-decreasing : B, eq-terminating : B', trusted : false, requesters : OS,
+         sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound, eq-complete : isComplete, A@10:AttributeSet > )
    = genSCCMsg(O', O, (OS \ O'), M, SCCRes, CFCRes, isSound, isComplete, B, B') .
   eq checkSCCSuccess(O',O, Conf) = none [owise] .
 
@@ -2384,20 +2384,20 @@ omod MFE-SCC is
       'command 'to 'assume 'that 'module '\o '\c getName(M) '\o 'is 'sufficiently 'complete. '\n)) .
 
   rl [terminating] :
-    < O''' : SCCBroker | tools : TS >
-    < O : SCC | eq-terminating : B >
+    < O''' : V@10:SCCBroker | tools : TS, A@10:AttributeSet >
+    < O : V@11:SCC | eq-terminating : B, A@11:AttributeSet >
     (to O from O'' : module MN is terminating functional part true)
-    => < O''' : SCCBroker | tools : TS >
-       < O : SCC | eq-terminating : true >
-       checkSCCSuccess(TS["MFE"], O, < O : SCC | eq-terminating : true > ) .
+    => < O''' : V@10:SCCBroker | tools : TS, A@10:AttributeSet >
+       < O : V@11:SCC | eq-terminating : true, A@11:AttributeSet >
+       checkSCCSuccess(TS["MFE"], O, < O : V@11:SCC | eq-terminating : true, A@11:AttributeSet > ) .
 
   rl [sort-decreasing] :
-    < O''' : SCCBroker | tools : TS >
-    < O : SCC | eq-sort-decreasing : B >
+    < O''' : V@10:SCCBroker | tools : TS, A@10:AttributeSet >
+    < O : V@11:SCC | eq-sort-decreasing : B, A@11:AttributeSet >
     (to O from O'' : module MN is sort-decreasing)
-    => < O''' : SCCBroker | tools : TS >
-       < O : SCC | eq-sort-decreasing : true >
-       checkSCCSuccess(TS["MFE"], O, < O : SCC | eq-sort-decreasing : true > ) .
+    => < O''' : V@10:SCCBroker | tools : TS, A@10:AttributeSet >
+       < O : V@11:SCC | eq-sort-decreasing : true, A@11:AttributeSet >
+       checkSCCSuccess(TS["MFE"], O, < O : V@11:SCC | eq-sort-decreasing : true, A@11:AttributeSet > ) .
 
   rl [scc-trust] :
     < O : SCCBroker | current : null-oid, tools : TS >
@@ -2405,11 +2405,11 @@ omod MFE-SCC is
     => < O : SCCBroker | current : null-oid, tools : TS >
        to TS["MFE"] from O : output(mfe-warning('Please 'select 'a 'module)) .
   rl [scc-trust] :
-    < O : SCCBroker | current : O', tools : TS >
-    < O' : SCC | module : M, requesters : OS, trusted : B >
+    < O : V@10:SCCBroker | current : O', tools : TS, A@10:AttributeSet >
+    < O' : V@11:SCC | module : M, requesters : OS, trusted : B, A@11:AttributeSet >
     (to O from O'' : ('trust`..@Command@))
-    => < O : SCCBroker | current : O', tools : TS >
-       < O' : SCC | module : M, requesters : OS, trusted : true >
+    => < O : V@10:SCCBroker | current : O', tools : TS, A@10:AttributeSet >
+       < O' : V@11:SCC | module : M, requesters : OS, trusted : true, A@11:AttributeSet >
        (to TS["MFE"] from O' : output('Module eMetaPrettyPrint(getName(M)) 'is 'trusted 'to 'be 'sufficiently 'complete. '\n))
        if B == true
        then none
@@ -2434,13 +2434,13 @@ omod MFE-SCC is
   op pretty-print-scc-state : Oid Oid Nat Map{ModuleName, Oid} QidList -> Msg .
 
   rl [scc-show-state] :
-    < O : SCCBroker | none >
-    < SCC(N) : SCC | module : M, sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound,
-      eq-complete : isComplete, eq-terminating : B, eq-sort-decreasing : B', trusted : B'' >
+    < O : V@10:SCCBroker | A@10:AttributeSet >
+    < SCC(N) : V@11:SCC | module : M, sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound,
+      eq-complete : isComplete, eq-terminating : B, eq-sort-decreasing : B', trusted : B'', A@11:AttributeSet >
     pretty-print-scc-state(O', O, N, (MN |-> SCC(N), MNReg), QIL)
-    => < O : SCCBroker | none >
-       < SCC(N) : SCC | module : M, sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound,
-         eq-complete : isComplete, eq-terminating : B, eq-sort-decreasing : B', trusted : B'' >
+    => < O : V@10:SCCBroker | A@10:AttributeSet >
+       < SCC(N) : V@11:SCC | module : M, sc-result : SCCRes, free-result : CFCRes, eq-sound : isSound,
+         eq-complete : isComplete, eq-terminating : B, eq-sort-decreasing : B', trusted : B'', A@11:AttributeSet >
          pretty-print-scc-state(O', O, s N, MNReg,
            QIL '\n auxShowStateSCC(M,SCCRes,CFCRes,isSound,isComplete,B,B',B'')) .
   crl [scc-show-state] :
@@ -2499,9 +2499,9 @@ omod TERMINATION-CHECKER is
   op MTT : Nat -> Oid .
   op applyMTTresult from_ : Oid -> Msg [ctor] .
 
-  eq < O : MTTBroker | path : P >
+  eq < O : V@10:MTTBroker | path : P, A@10:AttributeSet >
      (to O from O' : check termination M functional part B)
-    = < O : MTTBroker | path : P >
+    = < O : V@10:MTTBroker | path : P, A@10:AttributeSet >
       (to O from O' : check termination M using P functional part B) .
 
   ---- Depending on whether a module with the name of the module has previously been
@@ -2509,12 +2509,12 @@ omod TERMINATION-CHECKER is
   ---- deleting proofs or pending goals on this module.
   crl [mtt-check] :
     ---- a module with the same name (perhaps the same module) was previously checked
-    < O : MTTBroker | tools : TS, reg : ((MN |-> O'), MNReg) >
-    < O' : MTT | requester : OS, module : M, terminating : 3B, proof : Str, functional-part : B >
+    < O : V@10:MTTBroker | tools : TS, reg : ((MN |-> O'), MNReg), A@10:AttributeSet >
+    < O' : V@11:MTT | requester : OS, module : M, terminating : 3B, proof : Str, functional-part : B, A@11:AttributeSet >
     (to O from O'' : check termination M' using P functional part B')
     => if (B == false or-else B == B') and-then M == M' and-then 3B =/= maybe
-       then < O : MTTBroker | current : O' >
-            < O' : MTT | requester : (OS, O'') >
+       then < O : V@10:MTTBroker | current : O', A@10:AttributeSet >
+            < O' : V@11:MTT | requester : (OS, O''), A@11:AttributeSet >
             if 3B == true ---- TODO: 3B =/= maybe
             then (to O'' from O : module MN is terminating functional part B')
             else (to O'' from O : module MN is non-terminating functional part B')
@@ -2522,26 +2522,26 @@ omod TERMINATION-CHECKER is
        else ---- The MTT object is removed
             (to TS["MFE"] from O : output('The 'MTT 'proof 'for eMetaPrettyPrint(getName(M')) 'has 'been 'reset. '\n))
             ---- the association of module name in the reg map is removed
-            < O : MTTBroker | reg : MNReg >
+            < O : V@10:MTTBroker | reg : MNReg, A@10:AttributeSet >
             (to O from O'' : check termination M' using P functional part B')
        fi
     if MN = getName(M') .
   crl [mtt-check] :
     ---- no module with the same name was previously checked
-    < O : MTTBroker | index : N, reg : MNReg >
+    < O : V@10:MTTBroker | index : N, reg : MNReg, A@10:AttributeSet >
     (to O from O' : check termination M using P functional part B)
-    => < O : MTTBroker | index : s N, reg : ((getName(M) |-> MTT(N)), MNReg), current : MTT(N) >
+    => < O : V@10:MTTBroker | index : s N, reg : ((getName(M) |-> MTT(N)), MNReg), current : MTT(N), A@10:AttributeSet >
        < MTT(N) : MTT | requester : O', module : M, path : P, functional-part : B, conditions : false, context : false, 
                         tool-input : null-oid, tool-output : null-oid, file-contents : "", terminating : maybe, proof : "" >
        (to MTT(N) from O : check termination)
     if not getName(M) in domain of MNReg .
 
   rl [mtt-check-request] :
-    < O : MTTBroker | external-tool : TOOL >
-    < MTT(N) : MTT | module : M, path : P, functional-part : B >
+    < O : V@10:MTTBroker | external-tool : TOOL, A@10:AttributeSet >
+    < MTT(N) : V@11:MTT | module : M, path : P, functional-part : B, A@11:AttributeSet >
     (to MTT(N) from O : check termination)
-    =>  < O : MTTBroker | none >
-        < MTT(N) : MTT | none >
+    =>  < O : V@10:MTTBroker | A@10:AttributeSet >
+        < MTT(N) : V@11:MTT | A@11:AttributeSet >
         openFile(fileManager, MTT(N), "aprove_input.trs", "w") .
 
   rl [mtt-open-file] :
@@ -2832,21 +2832,21 @@ omod MFE-MTT is
 
   ---- help
   rl [mtt-help] :
-     < O : MTTBroker | none >
+     < O : V@10:MTTBroker | A@10:AttributeSet >
      (to O from O' : 'MTT`help`..@Command@)
-     => < O : MTTBroker | none >
+     => < O : V@10:MTTBroker | A@10:AttributeSet >
         (to O' from O : output(mtt-help)) .
 
   ---- show termination proof
   rl [showTerminationProof] :
-    < O : MTTBroker | current : O' >
+    < O : V@10:MTTBroker | current : O', A@10:AttributeSet >
     (to O from O'' : ('show`proof`..@Command@))
-    => < O : MTTBroker | current : O' >
+    => < O : V@10:MTTBroker | current : O', A@10:AttributeSet >
        (to O' from O'' : ('show`proof`..@Command@)) .
   rl [showTerminationProof] :
-    < O : MTTBroker | current : null-oid >
+    < O : V@10:MTTBroker | current : null-oid, A@10:AttributeSet >
     (to O from O' : ('show`proof`..@Command@))
-    => < O : MTTBroker | current : null-oid >
+    => < O : V@10:MTTBroker | current : null-oid, A@10:AttributeSet >
        (to O' from O : output('No 'proof 'to 'show.
                               'One 'of 'the 'checking 'commands 'must 'be 'successfully 'executed 'previously. '\n)) .
 
@@ -2919,10 +2919,10 @@ omod MFE-MTT is
   ---- and send messages with the common syntax.
   crl
     < O : X@MFE | db : DB, default : MN, Atts@MFE >
-    < O' : MTTBroker | path : P >
+    < O' : V@10:MTTBroker | path : P, A@10:AttributeSet >
     (to O' from O'' : ('check`termination`..@Command@))
     => < O : X@MFE | db : DB, default : MN, Atts@MFE >
-       < O' : MTTBroker | path : P >
+       < O' : V@10:MTTBroker | path : P, A@10:AttributeSet >
        (to O' from O'' : check termination M using P functional part false)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
@@ -3016,18 +3016,18 @@ omod MFE-MTT is
   eq parsePath('OS;T;U;B.@Path@) = OS;T;A;B(no-sorts) .
 
   rl [mtt-response] :
-    < O : MTTBroker | tools : TS >
-    < O' : MTT | requester : O'', module : M, file-contents : Str, terminating : maybe, proof : "", functional-part : B >
+    < O : V@10:MTTBroker | tools : TS, A@10:AttributeSet >
+    < O' : V@11:MTT | requester : O'', module : M, file-contents : Str, terminating : maybe, proof : "", functional-part : B, A@11:AttributeSet >
     applyMTTresult from O'
     ---- the index is increased, the new MTT becomes the current one, and the module name is registered
-    => < O : MTTBroker | none >
+    => < O : V@10:MTTBroker | A@10:AttributeSet >
        if substr(Str, 3, 3) == "\\n YES" or-else substr(Str, _-_(length(Str), 10), 3) == "YES"
-       then < O' : MTT | terminating : true, proof : Str, file-contents : "" >
+       then < O' : V@11:MTT | terminating : true, proof : Str, file-contents : "", A@11:AttributeSet >
             (to O'' from O : module getName(M) is terminating functional part B)
        else if substr(Str, 3, 2) == "\\n NO" or-else substr(Str, _-_(length(Str), 9), 2) == "NO"
-            then < O' : MTT | terminating : false, proof : Str, file-contents : "" >
+            then < O' : V@11:MTT | terminating : false, proof : Str, file-contents : "", A@11:AttributeSet >
                  (to O'' from O : module getName(M) is non-terminating functional part B)
-            else < O' : MTT | terminating : maybe, proof : Str, file-contents : "" >
+            else < O' : V@11:MTT | terminating : maybe, proof : Str, file-contents : "", A@11:AttributeSet >
                  if B ----- functional part
                  then (to O'' from O : output(mfe-warning('A 'proof 'of 'the 'termination 'of 'functional 'part 'of 'module getName(M) 'has 'not 'been 'found. '\n)))
                  else (to O'' from O : output(mfe-warning('A 'proof 'of 'the 'termination 'of 'module getName(M) 'has 'not 'been 'found. '\n)))
@@ -3046,11 +3046,11 @@ omod MFE-MTT is
 ----      'command 'to 'assume 'that 'the '\o '\c getName(M) '\o 'module 'is 'terminating. '\n))) .
 
   rl [mtt-trust] :
-    < O : MTTBroker | current : O', tools : TS >
-    < O' : MTT | requester : OS, module : M, terminating : 3B, proof : Str, functional-part : B >
+    < O : V@10:MTTBroker | current : O', tools : TS, A@10:AttributeSet >
+    < O' : V@11:MTT | requester : OS, module : M, terminating : 3B, proof : Str, functional-part : B, A@11:AttributeSet >
     (to O from O'' : ('trust`..@Command@))
-    => < O : MTTBroker | current : O', tools : TS >
-       < O' : MTT | requester : OS, module : M, terminating : true, proof : "TRUSTED", functional-part : B >
+    => < O : V@10:MTTBroker | current : O', tools : TS, A@10:AttributeSet >
+       < O' : V@11:MTT | requester : OS, module : M, terminating : true, proof : "TRUSTED", functional-part : B, A@11:AttributeSet >
        if TS["MFE"] == O''
        then none
        else (to TS["MFE"] from O' : output(mfe-success('The if B then 'functional 'part else nil fi 'of 'module getName(M) 'is 'assumed 'terminating. '\n)))

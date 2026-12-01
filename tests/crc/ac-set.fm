@@ -1,0 +1,15 @@
+---- CRC regression test (run with ../run-tests.py): an AC operator with an
+---- idempotency equation; its critical pairs are joinable
+set include BOOL off .
+fmod AC-SET is
+  sorts Elt Set .
+  subsort Elt < Set .
+  ops a b : -> Elt .
+  op mt : -> Set .
+  op _,_ : Set Set -> Set [assoc comm id: mt] .
+  var E : Elt .
+  eq E, E = E .
+endfm
+
+select tool CRC .
+check Church-Rosser AC-SET .

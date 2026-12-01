@@ -1,0 +1,22 @@
+---- CHC regression test (run with ../run-tests.py), from the Maude manual
+---- examples (only-book/abstract-bakery-preds.crchc.fm)
+set include BOOL off .
+  ---- from the book All About Maude
+  ---- by the Maude team
+  ---- checked Church-Rosser using the CRC tool  ?!
+
+  ---- load full-maude22g.maude
+  ---- load crchc2a.maude
+  
+  load bakery-preds.fm
+  load abstract-bakery.fm
+  
+  mod ABSTRACT-BAKERY-PREDS is
+    protecting ABSTRACT-BAKERY .
+    including BAKERY-PREDS .
+  endm
+  
+
+---- the commands of the transcript of the original example
+select tool CRC .
+check Church-Rosser ABSTRACT-BAKERY-PREDS .

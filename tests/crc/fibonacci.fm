@@ -1,0 +1,19 @@
+---- CRC regression test (run with ../run-tests.py), from the Maude manual
+---- examples (fibonacci.crc.fm)
+set include BOOL off .
+  ---- from the book All About Maude
+  ---- from the Maude Manual
+  ---- by the Maude team
+  ---- checked Church-Rosser using the CRC tool
+
+  ---- load full-maude22g.maude
+  ---- load crchc2a.maude
+
+
+  load fibonacci.maude
+  
+  
+
+ select tool CRC .
+check Church-Rosser FIBONACCI . 
+

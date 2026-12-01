@@ -1,0 +1,6 @@
+set include BOOL off
+Introduced module FIBONACCI
+Introduced module FIBONACCI
+Advisory: Module FIBONACCI redefined.
+The CRC has been set as current tool.
+Error: The use of built-ins is not supported by the checker.

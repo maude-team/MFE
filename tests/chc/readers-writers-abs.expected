@@ -1,0 +1,17 @@
+set include BOOL off
+Introduced module READERS-WRITERS
+Introduced module READERS-WRITERS-PREDS
+Introduced module READERS-WRITERS-ABS
+The CRC has been set as current tool.
+Church-Rosser check for READERS-WRITERS-ABS
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+The ChC has been set as current tool.
+Coherence checking of READERS-WRITERS-ABS
+The following critical pairs cannot be rewritten:
+  cp READERS-WRITERS-ABS1
+    < s(0), 0 >
+    => < s(#1:Nat), 0 > .
+The sufficient-completeness,  termination and Church-Rosser properties must
+    still be checked.

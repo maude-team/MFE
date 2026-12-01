@@ -1,0 +1,70 @@
+set include BOOL off
+set include BOOL off
+set include BOOL off
+Introduced module NEW-BOOL
+Introduced module NATURAL
+Introduced module SATISFACTION
+Introduced module BAKERY
+The CRC has been set as current tool.
+Church-Rosser check for BAKERY
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+The ChC has been set as current tool.
+Coherence checking of BAKERY
+All critical pairs have been rewritten and no rewrite with rules can happen at
+    non-overlapping positions of equations left-hand sides.
+The sufficient-completeness,  termination and Church-Rosser properties must
+    still be checked.
+Introduced module BAKERY-PREDS
+The CRC has been set as current tool.
+Church-Rosser check for BAKERY-PREDS
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+set include BOOL off
+set include BOOL off
+Introduced module NEW-BOOL
+Advisory: Module NEW-BOOL redefined.
+Introduced module NATURAL
+Advisory: Module NATURAL redefined.
+Introduced module SATISFACTION
+Advisory: Module SATISFACTION redefined.
+Introduced module BAKERY
+Advisory: Module BAKERY redefined.
+The CRC has been set as current tool.
+Church-Rosser check for BAKERY
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+The ChC has been set as current tool.
+The ChC proof for BAKERY is still open.
+Introduced module ABSTRACT-BAKERY
+The CRC has been set as current tool.
+Church-Rosser check for ABSTRACT-BAKERY
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+The ChC has been set as current tool.
+Coherence checking of ABSTRACT-BAKERY
+The following critical pairs cannot be rewritten:
+  cp ABSTRACT-BAKERY2
+    < V#1:Mode, s 0, sleep, 0 >
+    => < V#1:Mode, s s #2:Nat, wait, s s s #2:Nat > .
+  cp ABSTRACT-BAKERY2
+    < V#1:Mode, s s 0, sleep, s 0 >
+    => < V#1:Mode, s s #2:Nat, wait, s s s #2:Nat > .
+  cp ABSTRACT-BAKERY4
+    < sleep, 0, V#2:Mode, s 0 >
+    => < wait, s s s #3:Nat, V#2:Mode, s s #3:Nat > .
+  cp ABSTRACT-BAKERY4
+    < sleep, s 0, V#2:Mode, s 0 >
+    => < wait, s s s #3:Nat, V#2:Mode, s s #3:Nat > .
+The sufficient-completeness,  termination and Church-Rosser properties must
+    still be checked.
+Introduced module ABSTRACT-BAKERY-PREDS
+The CRC has been set as current tool.
+Church-Rosser check for ABSTRACT-BAKERY-PREDS
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.

@@ -1,0 +1,14 @@
+set include BOOL off
+Introduced module READERS-WRITERS
+Introduced module READERS-WRITERS-PREDS
+The CRC has been set as current tool.
+Church-Rosser check for READERS-WRITERS-PREDS
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
+The ChC has been set as current tool.
+Coherence checking of READERS-WRITERS-PREDS
+All critical pairs have been rewritten and no rewrite with rules can happen at
+    non-overlapping positions of equations left-hand sides.
+The sufficient-completeness,  termination and Church-Rosser properties must
+    still be checked.

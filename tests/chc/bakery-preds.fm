@@ -1,0 +1,34 @@
+---- CHC regression test (run with ../run-tests.py), from the Maude manual
+---- examples (only-book/bakery-preds.crchc.fm)
+set include BOOL off .
+  ---- from the book All About Maude
+  ---- by the Maude team
+
+  load model-checker.maude
+  load bakery.fm
+  
+  mod BAKERY-PREDS is 
+    protecting BAKERY . 
+    including SATISFACTION .
+    subsort BState < State .
+    ops 1wait 2wait 1crit 2crit : -> Prop [ctor] .
+    vars P Q : Mode .
+    vars X Y : Nat .
+    eq < wait, X, Q, Y > |= 1wait = tt .
+    eq < sleep, X, Q, Y > |= 1wait = ff .
+    eq < crit, X, Q, Y > |= 1wait = ff .
+    eq < P, X, wait, Y > |= 2wait = tt .
+    eq < P, X, sleep, Y > |= 2wait = ff .
+    eq < P, X, crit, Y > |= 2wait = ff .
+    eq < crit, X, Q, Y > |= 1crit = tt .
+    eq < sleep, X, Q, Y > |= 1crit = ff .
+    eq < wait, X, Q, Y > |= 1crit = ff .
+    eq < P, X, crit, Y > |= 2crit = tt .
+    eq < P, X, sleep, Y > |= 2crit = ff .
+    eq < P, X, wait, Y > |= 2crit = ff .
+  endm
+
+
+---- the commands of the transcript of the original example
+select tool CRC .
+check Church-Rosser BAKERY-PREDS .

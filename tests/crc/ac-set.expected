@@ -1,0 +1,7 @@
+set include BOOL off
+Introduced module AC-SET
+The CRC has been set as current tool.
+Church-Rosser check for AC-SET
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.

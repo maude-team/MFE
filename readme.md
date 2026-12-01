@@ -56,7 +56,7 @@ The SCC can also be run without the rest of MFE, with `src/SCC/scc [file ...]` (
 | `src/MTA/` | Maude Termination Assistant: its checks (`acrpo.maude`, `poly.maude` and auxiliary files, from MTA 0.2) and `mta.maude` |
 | `src/MTT/` | Maude Termination Tool (not enabled) |
 | `examples/` | Examples; `examples/scc/` has the hierarchical sufficient completeness specifications (`*-sc.maude`) |
-| `tests/` | Regression tests (`tests/run-tests.py`): `scc/` and `mta/` |
+| `tests/` | Regression tests (`tests/run-tests.py`): `scc/`, `crc/`, `chc/` and `mta/` |
 | `tools/` | `check-scc-crc.py` (SCC and CRC on a module of a file) and `remove-ids.py` (Full Maude's `rm ids` on a module) |
 | `docs/` | Notes: the hierarchical method of Meseguer and Skeirik (WRLA 2022), identity removal |
 | `bug-reports/` | Bug reports on the tools MFE depends on |

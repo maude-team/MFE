@@ -1,0 +1,14 @@
+---- CRC regression test (run with ../run-tests.py): a critical pair that
+---- cannot be joined (f(a) rewrites to b and to c)
+set include BOOL off .
+fmod NON-CONFLUENT is
+  sort S .
+  ops a b c : -> S .
+  op f : S -> S .
+  var X : S .
+  eq f(a) = b .
+  eq f(X) = c .
+endfm
+
+select tool CRC .
+check Church-Rosser NON-CONFLUENT .

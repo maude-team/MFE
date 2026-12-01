@@ -1,0 +1,9 @@
+set include BOOL off
+Introduced module NON-CONFLUENT
+The CRC has been set as current tool.
+Church-Rosser check for NON-CONFLUENT
+The following critical pairs must be proved joinable:
+  cp NON-CONFLUENT1
+    c
+    = b .
+The module is sort-decreasing.

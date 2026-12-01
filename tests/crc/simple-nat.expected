@@ -1,0 +1,7 @@
+set include BOOL off
+Introduced module SIMPLE-NAT
+The CRC has been set as current tool.
+Church-Rosser check for SIMPLE-NAT
+All critical pairs have been joined.
+The specification is locally-confluent.
+The module is sort-decreasing.
