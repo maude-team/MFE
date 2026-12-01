@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs Full Maude 3.6 with the SCC tool (command  scc <module> .).
+#
+#   scc [file ...]
+#
+# Loads the given files (as with the Full Maude command  load <file>) and then
+# reads commands from the terminal (or from standard input).  File names are
+# resolved against the current directory.
+#
+# The Maude binary is $MAUDE if set, otherwise the first maude on the PATH;
+# it needs the CETA emptiness hook (test-emptiness).  Full Maude 3.6 is taken from $FM36 if
+# set, otherwise from the full-maude repository next to MFE's
+# (../../../full-maude/fm36 from this directory).  MAUDE_LIB is unset,
+# so that Maude uses the prelude next to its binary.
+
+SCC_DIR=$(cd "$(dirname "$0")" && pwd)
+FM36_DIR=${FM36:-$SCC_DIR/../../../full-maude/fm36}
+MAUDE_BIN=${MAUDE:-maude}
+unset MAUDE_LIB
+
+files=""
+for f in "$@"; do
+  files="$files '$f"
+done
+
+start=$(mktemp "${TMPDIR:-/tmp}/scc-start.XXXXXX")
+# Maude reads the start file when it starts; it is removed a few seconds later
+# (the script is replaced by Maude below, so that killing it kills Maude).
+( sleep 5; rm -f "$start" ) &
+cat > "$start" <<EOS
+set show command off .
+set show stats off .
+erew in SCC-FULL-MAUDE : init("$PWD/", nil$files) .
+quit
+EOS
+
+exec "$MAUDE_BIN" -no-banner -allow-files -allow-dir \
+  "$FM36_DIR/full-maude36.maude" \
+  "$SCC_DIR/scc-checker.maude" "$SCC_DIR/scc-covered-case.maude" "$SCC_DIR/scc.maude" \
+  "$start"

@@ -1,0 +1,124 @@
+load NuITP-lib.maude
+
+set include BOOL off .
+
+fmod NAT-PEANO is
+  sorts Nat NzNat .
+  subsorts NzNat < Nat .
+    
+  op 0 : -> Nat [ctor rpo 1] .
+  op s_ : Nat -> NzNat [ctor rpo 2] .
+
+  vars N M : Nat .
+
+  op _+_ : Nat Nat -> Nat [rpo 3] .
+  eq N + 0 = N .
+  eq N + s M = s(N + M) .
+endfm
+
+fmod NAT-PRESBURGER is
+  protecting BOOL-NuITP .
+
+  sorts Nat NzNat . 
+  subsort NzNat < Nat .
+  
+  op 0 : -> Nat [ctor rpo 11] .
+  op 1 : -> NzNat [ctor rpo 12] .
+
+  op _+_ : Nat Nat -> Nat [prec 33 assoc comm id: 0 rpo 15] . 
+  op _+_ : Nat NzNat -> NzNat [ditto] .
+  op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+
+  vars N M : Nat .   
+  var  P : NzNat .
+
+  op _>_ : Nat Nat -> Bool [rpo 25] .
+  eq [NP-1] : N + M + 1 > N = True [variant] .
+  eq [NP-2] : N > N + M = False [variant] .
+  
+  op _>=_ : Nat Nat -> Bool [rpo 26] .
+  eq [NP-3] : N + M >= N = True [variant] .
+  eq [NP-4] : N >= N + M + 1 = False [variant] .
+
+  op _=e=_ : Nat Nat -> Bool [comm rpo 16] .
+  eq [NP-5] : N =e= N = True [variant] .
+  eq [NP-6] : N + P =e= N = False [variant] .
+endfm
+
+fmod REVERSING-PALINDROMES is
+  pr NAT-PRESBURGER .
+
+  sort List .
+  subsort Nat < List .
+
+  op __ : List List -> List [ctor assoc rpo 20] .
+
+  vars N M : Nat . 
+  var  L L' : List .
+
+  op _=e=_ : List List -> Bool [ditto] .
+  eq [RP-01] : L =e= L = True .
+  eq [RP-02] : N L =e= M = False .
+  eq [RP-03] : N L =e= N L' = L =e= L' .
+ ceq [RP-04] : N L =e= M L' = False if N =e= M = False .
+  
+  op rev : List -> List [rpo 22] .
+  eq [RP-05] : rev(N) = N .
+  eq [RP-06] : rev(N L) = rev(L) N .
+
+  op pal : List -> Bool [rpo 23] .
+  eq [RP-07] : pal(N) = True .
+  eq [RP-08] : pal(N N) = True .
+ ceq [RP-09] : pal(N M) = False if N =e= M = False .
+  eq [RP-10] : pal(N L N) = pal(L) .
+ ceq [RP-11] : pal(N L M) = False if N =e= M = False .
+endfm
+
+fmod NAT-ARITHMETIC is
+  pr NAT-PRESBURGER .
+
+  vars N M : Nat . 
+  var  P : NzNat .
+  
+  op _*_ : Nat Nat -> Nat [prec 31 assoc comm rpo 17] .
+  op _*_ : Nat NzNat -> Nat [ditto] .
+  op _*_ : NzNat NzNat -> NzNat [ditto] .
+  eq [NA-1] : N * 0 = 0 .
+  eq [NA-2] : N * 1 = N .
+  eq [NA-3] : N * (P + 1) = N + (N * P) .
+
+  op _^_ : Nat Nat -> Nat [prec 29 rpo 18] . 
+  eq [NA-4] : N ^ 0 = 1 .
+  eq [NA-5] : N ^ (M + 1) = N * (N ^ M) .
+endfm 
+
+fmod COMBINATIONS is
+  pr NAT-ARITHMETIC .
+
+  vars N M : Nat . 
+  vars P Q : NzNat .
+  
+  op _/_ : Nat NzNat -> Nat [prec 31 rpo 19] . ---- quotient
+  eq [C-1] : N / (N + P) = 0 .
+  eq [C-2] : N / 1 = N .
+  eq [C-3] : (M + P) / P = 1 + (M / P) .
+  eq [C-4] : (M * Q) / Q = M .
+
+  op _! : Nat -> NzNat [rpo 20] .              ---- factorial
+  eq [C-5] : 0 ! = 1 .
+  eq [C-6] : 1 ! = 1 .
+  eq [C-7] : (P + 1)! = (P + 1) * (P !) .
+
+  op [_,_] : Nat Nat -> Nat [rpo 21] .         ---- binomial coefficients
+  eq [C-8] :[N, 0] = 1 .
+  eq [C-9] :[N, N] = 1 .
+  eq [C-10] :[N, N + M + 1] = 0 .
+  eq [C-11] :[N + 1, 1] = N + 1 .
+  eq [C-12] :[N + 1, N] = N + 1 .
+  eq [C-13] :[N + 1 + M + 1, M + 1] = [N + 1 + M, M] + [N + M + 1, M + 1] .
+
+  op {_,_} : Nat Nat -> Nat [rpo 22] .         ---- binomial coefficients
+  eq [C-14] : {N + M, M} = (N + M)! / (N ! * M !) . 
+  eq [C-15] : {N, N + M + 1} = 0 .
+endfm 
+set include BOOL on .

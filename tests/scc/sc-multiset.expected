@@ -1,0 +1,16 @@
+set include BOOL off
+Introduced module BOOL-NuITP-0
+Introduced module BOOL-NuITP-0-colon
+Introduced module BOOL-NuITP-1
+Introduced module BOOL-NuITP-1-colon
+Introduced module MULTISET-ALGEBRA-0
+Introduced module MULTISET-ALGEBRA-1
+The SCC has been set as current tool.
+Sufficient completeness check for MULTISET-ALGEBRA-0
+Completeness counter-examples: none were found
+Freeness counter-examples: none were found
+Analysis: it is complete and it is sound
+Ground weak termination: not proved
+Ground sort-decreasingness: not proved
+Error: The module has commutative operators whose result is not in the kind of
+    their arguments.

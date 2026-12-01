@@ -1,0 +1,5 @@
+set include BOOL off
+Introduced module NAT>
+Introduced module ABSTRACT-BAKERY
+The MTA has been set as current tool.
+Module ABSTRACT-BAKERY is terminating by AvC-RPO order.

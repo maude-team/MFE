@@ -1,0 +1,6 @@
+---- SCC regression test (hierarchical -sc chain): run with ../run-tests.py
+---- -0 layers must pass; higher layers are rejected by design (their
+---- sufficient completeness is proved in NuITP).
+load ../../examples/scc/nat-peano-sc.maude
+select tool SCC .
+scc NAT-PEANO-0 .

@@ -1,0 +1,163 @@
+From 1a44d5089ff15ddf2b901c03bad4014b26e394e4 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Paco=20Dura=CC=81n?= <narudocap@gmail.com>
+Date: Thu, 26 Nov 2026 22:55:22 +0100
+Subject: [PATCH] Fix stack overflow in zero_complement and &v[0] on empty
+ vectors
+
+- zero_complement: posidx was a VLA of dim - 1 entries, but up to dim
+  indices are stored in it (positive periods among the first np columns
+  plus the nonzero columns in [np, dim)). With dim == 1 it had length 0.
+  The overflow corrupted the stack, so AC automata crashed later and
+  nondeterministically. Use a vector of dim entries.
+- Replace &v[0] by v.data(): with dim == 0, intersect() took &ix[0] of an
+  empty constant vector, which hardened libc++ (current Xcode) traps on
+  even in release builds (brk #1 in intersect(linear_set_group, ...)).
+
+Found with ASan/UBSan and _LIBCPP_HARDENING_MODE_DEBUG on SCC automata
+for modules with AC symbols.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ceta/ac_parser.hh |  6 +++---
+ ceta/parikh.hh    |  4 ++--
+ ceta/sls.cc       | 23 ++++++++++++++---------
+ 3 files changed, 19 insertions(+), 14 deletions(-)
+
+diff --git a/ceta/ac_parser.hh b/ceta/ac_parser.hh
+index b22a2b2..4b65fba 100644
+--- a/ceta/ac_parser.hh
++++ b/ceta/ac_parser.hh
+@@ -96,7 +96,7 @@ public:
+     // This is in column major form, so we should populate coefficients
+     // for each rule in order.
+     std::vector<int> coef(eqn_count * var_count, 0);
+-    int* p_coef = &coef[0];
++    int* p_coef = coef.data();
+ 
+     std::vector<Nonterminal> rule_lhs;
+     rule_lhs.reserve(var_count);
+@@ -170,7 +170,7 @@ public:
+     //}
+ 
+     std::set<Nonterminal> result;
+-    ceta::ld_solver_t solver(eqn_count, var_count, &(coef[0]));
++    ceta::ld_solver_t solver(eqn_count, var_count, coef.data());
+     std::vector<unsigned> sol(var_count,0);
+ 
+     // Check that the system has no homogeneous solutions.
+@@ -185,7 +185,7 @@ public:
+     for (size_t in = 0; in != nonterminals_.size(); ++in) {
+       const Nonterminal& cur_nt = nonterminals_[in];
+       v[in] = -1;
+-      solver.solve(&v[0]);
++      solver.solve(v.data());
+       bool added = false;
+       while (!added && solver.next(sol)) {
+         // Compute reachable nonterminals.
+diff --git a/ceta/parikh.hh b/ceta/parikh.hh
+index 9adc8dc..68d5ec3 100644
+--- a/ceta/parikh.hh
++++ b/ceta/parikh.hh
+@@ -401,14 +401,14 @@ namespace cfg {
+           const tree_vector_t& c = trees_.constants(cur_nt, ib);
+           for (const auto& i : c) {
+             std::vector<unsigned> leafc = i.leaf_counts(terminal_count_);
+-            group.insert_constant(&leafc[0]);
++            group.insert_constant(leafc.data());
+           }
+           // Add periods for each nonterminal in branch set.
+           for (const Nonterminal& ip : ib) {
+             const tree_vector_t& p = trees_.periods(ip);
+             for (const auto& i : p) {
+               std::vector<unsigned> leafc = i.leaf_counts(terminal_count_);
+-              group.insert_period(&leafc[0]);
++              group.insert_period(leafc.data());
+             }
+           }
+           // Add group to semilinear set.
+diff --git a/ceta/sls.cc b/ceta/sls.cc
+index b7d8777..d50e77a 100644
+--- a/ceta/sls.cc
++++ b/ceta/sls.cc
+@@ -89,7 +89,7 @@ namespace ceta {
+       iterator i(constants_.begin());
+       while (i != constants_.end()) {
+         const std::vector<unsigned>& v(*i);
+-        if (member(&v[0], i)) {
++        if (member(v.data(), i)) {
+           iterator next(i);
+           ++next;
+           constants_.erase(i);
+@@ -353,7 +353,7 @@ namespace impl {
+   void retrieve_solutions(ld_solver_t& s, O o) {
+     vector<unsigned> sol(s.nc());
+     while (s.next(sol)) {
+-      *o = &sol[0];
++      *o = sol.data();
+       ++o;
+     }
+   }
+@@ -403,7 +403,7 @@ namespace ceta {
+ 
+         solver.solve(diff);
+         retrieve_solutions(solver,
+-            make_linear_transform(dim, xnp, &ix[0],
++            make_linear_transform(dim, xnp, ix.data(),
+                 col_matrix_view<int>(dim, xnp, coef),
+                 constant_insert_iterator(result)));
+       }
+@@ -455,7 +455,7 @@ namespace ceta {
+         } else {
+           linear_set_group& original = const_cast<linear_set_group&>(*i);
+           for (const auto& ic : group.constants()) {
+-            original.insert_constant(&ic[0]);
++            original.insert_constant(ic.data());
+           }
+           original.compact_constants();
+         }
+@@ -716,7 +716,7 @@ namespace impl {
+ 
+         // Add base_cons to new_group
+         for (const auto& i : base_cons) {
+-          new_group.insert_constant(&i[0]);
++          new_group.insert_constant(i.data());
+         }
+ 
+         // Add periods to new_group
+@@ -1042,7 +1042,12 @@ namespace impl {
+ 
+       // Indices stores which indices to check in solution. If a vector is
+       // positive at one of these indices, then add it is a constant.
+-      size_t posidx[dim-1];
++      // Up to dim indices are stored below (positive periods among the
++      // first np columns plus nonzero columns in [np, dim)), so the buffer
++      // needs dim entries. It used to be a VLA of dim - 1 entries, which
++      // overflowed the stack (and has length 0 when dim == 1).
++      vector<size_t> posidxBuffer(dim);
++      size_t* posidx(posidxBuffer.data());
+       size_t* posidxEnd(posidx);
+ 
+       // Initialize posidx
+@@ -1074,8 +1079,8 @@ namespace impl {
+               // insert_constant and period will just add first g.dim()
+               // values to new_group
+               if (isCons)
+-                new_group.insert_constant(&iv[0]);
+-              new_group.insert_period(&iv[0]);
++                new_group.insert_constant(iv.data());
++              new_group.insert_period(iv.data());
+             }
+           }
+         }
+@@ -1197,7 +1202,7 @@ namespace impl {
+ 
+       // Copy periods from orig into copy
+       for (const auto& i : group.periods())
+-        copy.insert_period(&i.begin()[0]);
++        copy.insert_period(i.data());
+       result.insert(copy);
+     }
+     return result;
+-- 
+2.54.0 (Apple Git-157)
+

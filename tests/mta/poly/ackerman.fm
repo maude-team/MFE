@@ -1,0 +1,21 @@
+---- MTA regression test: run with ../../run-tests.py
+set include BOOL off .
+
+fmod ACKERMAN is
+  sort Nat .
+  op 0 : -> Nat [ctor metadata "2"] .
+  op s : Nat -> Nat [ctor metadata "1 1"] .
+  op ack : Nat Nat -> Nat [metadata "2 1 1"] .
+  ---
+  var M N : Nat .
+  ---
+  eq ack(0,M)       = s(M) .
+  eq ack(s(N),0)    = ack(N,s(0)) .
+  --- this seems unlikely to be provably terminating using
+  --- only linear polynomial orderings; richer orderings
+  --- are likely required
+  eq ack(s(N),s(M)) = ack(N,ack(s(N),M)) .
+endfm
+
+select tool MTA .
+check-poly ACKERMAN .

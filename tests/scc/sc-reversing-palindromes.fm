@@ -1,0 +1,8 @@
+---- SCC regression test (hierarchical -sc chain): run with ../run-tests.py
+---- -0 layers must pass; higher layers are rejected by design (their
+---- sufficient completeness is proved in NuITP).
+load ../../examples/scc/reversing-palindromes-sc.maude
+select tool SCC .
+scc REVERSING-PALINDROMES-0 .
+scc REVERSING-PALINDROMES-1 .
+scc REVERSING-PALINDROMES-2 .

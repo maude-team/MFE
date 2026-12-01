@@ -1,0 +1,4 @@
+set include BOOL off
+Introduced module LIST+MSET
+The MTA has been set as current tool.
+Module LIST+MSET is terminating by AvC-RPO order.

@@ -1,0 +1,33 @@
+load nat-presburger
+
+fmod NAT-ARITHMETIC-0 is
+  pr NAT-PRESBURGER-0 .
+
+  vars N M : Nat . 
+  var  P : NzNat .
+  
+  op _*_ : Nat Nat -> Nat [prec 31 assoc comm rpo 17] .
+  op _*_ : Nat NzNat -> Nat [ditto] .
+  op _*_ : NzNat NzNat -> NzNat [ditto] .
+  eq [NA-1] : N * 0 = 0 .
+  eq [NA-2] : N * 1 = N .
+  eq [NA-3] : N * (P + 1) = N + (N * P) .
+
+  op _^_ : Nat Nat -> Nat [prec 29 rpo 18] . 
+  eq [NA-4] : N ^ 0 = 1 .
+  eq [NA-5] : N ^ (M + 1) = N * (N ^ M) .
+endfm 
+
+fmod NAT-ARITHMETIC-0-colon is
+  pr NAT-PRESBURGER-0-colon .
+  pr NAT-ARITHMETIC-0 .
+
+  var  P : NzNat .
+  var  N : Nat .
+  vars TN TM : [Nat] .
+
+ ceq (TN * TM) ::Nat = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+ ceq (TN * TM) ::NzNat = tt if TN ::NzNat = tt /\ TM ::NzNat = tt .
+ ceq (TN ^ TM) ::Nat = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+endfm
+

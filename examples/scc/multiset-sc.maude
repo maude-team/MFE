@@ -1,0 +1,87 @@
+load boolean-sc.maude
+
+fmod MULTISET-ALGEBRA-0 is
+    protecting BOOL-NuITP-0 .
+
+    sorts Nat NeMSet MSet .
+    subsort Nat < NeMSet .
+    subsort NeMSet < MSet .
+
+    op mt : -> MSet [ ctor rpo 10 ] .
+    op _,_ : MSet MSet -> MSet [ assoc comm id: mt prec 43 rpo 13 ] .
+    op _,_ : NeMSet NeMSet -> NeMSet [ ctor ditto ] .
+    op 0 : -> Nat [ ctor rpo 11 ] .
+    op s : Nat -> Nat [ ctor rpo 12 ] .
+
+    vars N M : Nat .
+    vars U V W : MSet .
+    vars P Q : NeMSet .
+
+    op _+_ : Nat Nat -> Nat [ prec 33 rpo 20 ] .
+    eq [ADD-1] : N + 0 = N .
+    eq [ADD-2] : N + s(M) = s(N + M) .
+
+    op _-_ : Nat Nat -> Nat [ prec 33 rpo 21 ] .
+    eq [MONUS-1] : N - 0 = N .
+    eq [MONUS-2] : 0 - s(N) = 0 .
+    eq [MONUS-3] : s(N) - s(M) = N - M .
+
+    op min : Nat Nat -> Nat [ comm rpo 22 ] .
+    eq [MIN-1] : min(N, 0) = 0 .
+    eq [MIN-2] : min(s(N), s(M)) = s(min(N, M)) .
+
+    op _=<_ : Nat Nat -> Bool [ prec 51 rpo 24 ] .
+    eq [LEQ-1] : 0 =< N = True .
+    eq [LEQ-2] : s(N) =< 0 = False .
+    eq [LEQ-3] : s(N) =< s(M) = N =< M .
+
+    op |_| : MSet -> Nat [ rpo 36 ] .
+    eq [CARD-1] : | mt | = 0 .
+    eq [CARD-2] : | N , U | = s(| U |) .
+endfm
+
+fmod MULTISET-ALGEBRA-1 is
+    pr MULTISET-ALGEBRA-0 .
+    protecting BOOL-NuITP-1 .
+
+    vars N M : Nat .
+    vars U V W : MSet .
+    vars P Q : NeMSet .
+
+    op _=n=_ : Nat Nat -> Bool [ comm prec 51 rpo 23 ] .
+    eq [NEQ-1] : N =n= N = True .
+    eq [NEQ-2] : 0 =n= s(N) = False .
+    eq [NEQ-3] : s(N) =n= s(M) = N =n= M .
+
+    op _\_ : MSet MSet -> MSet [ prec 31 rpo 30 metadata "lex ( 2 1 )" ] .
+    eq [DIFF-0] : mt \ N = mt .
+    eq [DIFF-1] : U \ mt = U .
+    eq [DIFF-2] : M \ M = mt .
+   ceq [DIFF-3] : M \ N = M if N =n= M = False .
+    eq [DIFF-4] : (M , Q) \ M = Q .
+   ceq [DIFF-5] : (M , Q) \ N = M , (Q \ N) if N =n= M = False .
+    eq [DIFF-6] : U \ (N , Q) = (U \ N) \ Q .
+
+    op _C=_ : MSet MSet -> Bool [ prec 51 rpo 32 ] .
+    eq [SUB-1] : U C= (U , V) = True .
+    eq [SUB-2] : Q C= mt = False .
+    eq [SUB-3] : N C= M = N =n= M .
+    eq [SUB-4] : N C= (M , Q) = (N =n= M) or (N C= Q) .
+    eq [SUB-5] : (N , Q) C= M = False .
+    eq [SUB-6] : (N , Q) C= P = (N C= P) and (Q C= (P \ N)) .
+
+    op _in_ : Nat MSet -> Bool [ prec 51 rpo 33 ] .
+    eq [IN-1] : N in U = N C= U .
+
+    op _=e=_ : MSet MSet -> Bool [ comm prec 51 rpo 34 ] .
+    eq [MEQ-1] : U =e= V = (U C= V) and (V C= U) .
+
+    op _&_ : MSet MSet -> MSet [ prec 31 rpo 35 ] .
+    eq [INT-1] : U & V = U \ (U \ V) .
+
+    op mult : Nat MSet -> Nat [ rpo 37 ] .
+    eq [MULT-1] : mult(N, mt) = 0 .
+    eq [MULT-2] : mult(N, N) = s(0) .
+   ceq [MULT-3] : mult(N, M) = 0 if N =n= M = False .
+    eq [MULT-4] : mult(N, (M , Q)) = mult(N, M) + mult(N, Q) .
+endfm

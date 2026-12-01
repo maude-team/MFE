@@ -51,11 +51,13 @@ Some auxiliary functions on the meta-level
 
 ---------------------------------------------------------------------)
 
+---- The map is MAP{String,String} itself (without renaming its sort, since
+---- other tools of MFE import the same instance).
 fmod STRING-STRING-MAP is
-  pr MAP{String,String} * (sort Map{String, String} to StringStringMap) .
+  pr MAP{String,String} .
 endfm
 
-view StringStringMap from TRIV to STRING-STRING-MAP is sort Elt to StringStringMap .  endv
+view StringStringMap from TRIV to STRING-STRING-MAP is sort Elt to Map{String,String} .  endv
 
 fmod STRING-AUX is
   pr CONVERSION .
@@ -64,7 +66,7 @@ fmod STRING-AUX is
   var  Str  : String .
   vars St St' St'' : String .
   var N : Nat .
-  var SM : StringStringMap .
+  var SM : Map{String,String} .
 
   --- replace St' by St'' in St
   op replace : String String String -> String .
@@ -76,7 +78,7 @@ fmod STRING-AUX is
   eq replace(St, St', St'', N) = substr(St, 0, N) + St'' + replace(substr(St, N + length(St'), length(St)), St', St'') .
 
   --- replace St' by St'' in St
-  op replaceAll : String StringStringMap -> String .
+  op replaceAll : String Map{String,String} -> String .
   eq replaceAll(St, empty) = St .
   eq replaceAll(St, ((St' |-> St''), SM)) = replaceAll(replace(St, St', St''), SM) .
 
@@ -1454,7 +1456,7 @@ fmod AAC-RPO-TERMSET is
 
   op _>AAC{_}_ : Term Module TermSet -> Bool .
 
-  var T T' : Term . var NTS : NeTermSet . var M : Module .
+  var T T' : Term . var NTS : TermNeSet . var M : Module .
 
   eq T >AAC{M} (T' | NTS)   = T >AAC{M} T' and-then T >AAC{M} NTS .
   eq T >AAC{M} emptyTermSet = true .

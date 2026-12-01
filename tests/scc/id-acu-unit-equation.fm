@@ -1,0 +1,18 @@
+---- SCC regression test (identity attributes): run with ../run-tests.py
+set include BOOL off .
+---- same as ID-NEEDED, but the unit is an equation (what remove-ids produces)
+fmod ID-AS-EQ is
+  sorts Nat NzNat . subsort NzNat < Nat .
+  op 0 : -> Nat [ctor] .
+  op 1 : -> NzNat [ctor] .
+  op _+_ : Nat Nat -> Nat [assoc comm] .
+  op _+_ : NzNat NzNat -> NzNat [ctor assoc comm] .
+  eq N:Nat + 0 = N .
+  op f : Nat -> Nat .
+  eq f(0) = 0 .
+  eq f(P:NzNat) = 0 .
+  eq f(P:NzNat + N:Nat) = 0 .
+endfm
+
+select tool SCC .
+scc ID-AS-EQ .

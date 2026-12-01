@@ -1,18 +1,25 @@
-----                                          The Maude Formal Environment 1.0g
-----                                                 To be run on Maude 3.5.1++
-----                                                   authors: Francisco Duran
+---- The Maude Formal Environment (MFE), on Full Maude 3.6.
+---- Versions: see the banners (MFE-BANNER below, and those of the tools) and
+---- readme.md.  Author: Francisco Duran.
+----
+---- Run it with the script mfe at the top of the repository, or load this
+---- file and start.maude.
 
 set print attribute off .
 
-set show loop stats off .
-set show loop timing off .
 
-load FM/full-maude351.maude
+---- Full Maude 3.6, from the full-maude repository next to this one
+load ../../full-maude/fm36/full-maude36.maude
+load lib/mfe-prelude.maude
+load lib/narrowing.maude
 ----load GLOT/glot.maude
 ----load ITP/itp.maude
-load CRChC/crchc3u.maude
+load CRChC/crchc.maude
 load MTT/mtt.maude
-load SCC/scc.maude
+load SCC/scc-checker.maude
+load SCC/scc-covered-case.maude
+load SCC/scc-mfe.maude
+load MTA/mta.maude
 ----load EqE/eqe.maude
 ----load ERTP/ertp.maude
 sload file 
@@ -26,7 +33,7 @@ sload time
 --- Global variables
 mod MFE-GLOBAL-VARS is
   ---- inc TERMINATION-CHECKER .
-  pr CC .
+  pr SCC-MFE .
   ---- set constant ceta-hook to true if CETA library is avaiable from Maude
   ---- via the test-emptiness hook. CETA is only available on Linux.
   op ceta-hook : -> Bool .
@@ -75,6 +82,7 @@ fmod MFE-HELP is
       ---- '\t '\! 'ITP '\o '\t 'Inductive 'Theorem 'Prover '\n
       ---- '\t '\! 'MFE '\o '\t 'Maude 'Formal 'Environment '`( 'MFE '`) '\n
       ---- '\t '\! 'MTT '\o '\t 'Maude 'Termination 'Tool '\n
+      tokenize(" - MTA - Maude Termination Assistant") '\n
       tokenize(" - SCC - Sufficient Completeness Checker") '\n
       ---- '\t '\! 'EqE '\o '\t 'Equality 'Enrichment 'Tool '\n 
       .
@@ -369,21 +377,35 @@ omod MFE-TOOL is
 endom
 
 
+---- The class of the MFE object (declared apart, so that MFE-CONTROLLER can
+---- declare variables of sort MFE).
+omod MFE-CLASS is
+  pr MFE-NAME .
+  pr MAP{ToolName, Oid} .
+  class MFE | current-tool : Oid, tools : Map{ToolName, Oid} .
+endom
+
 omod MFE-CONTROLLER is
-  inc LOOP-MODE .
+  ---- MFE is built on Full Maude 3.6: the MFE object is the Full Maude object
+  ---- (its class is a subclass of Database), so Full Maude reads the input
+  ---- (terminal and files, without parentheses), keeps the database and
+  ---- writes the output.  MFE commands, and the commands of the current tool,
+  ---- are recognized in accept, before Full Maude parses the input.
+  inc FULL-MAUDE .
   inc MFE-PUBLIC-MESSAGES .
-  inc FM-DATABASE-HANDLING .
   inc MFE-HELP .
   inc MFE-TOOL .
   pr META-MFE-SIGN .
   pr MFE-TEXT-STYLE .
-  inc STD-STREAM .
   pr LEXICAL .
   pr STRING-OPS .
 
-  ---- The MFE control class is declared as a subclass of Full Maude (Database)
-  class MFE | current-tool : Oid .
-  subclass MFE < FM .
+  inc MFE-CLASS .
+  ---- the MFE object is the Full Maude object, so the rules of Full Maude
+  ---- apply to it
+  subsort MFE < DatabaseClass .
+
+  eq prompt(MFE) = "MFE> " .
 
   ---- Oids for the MFE
   op mfe : -> Oid .
@@ -393,6 +415,7 @@ omod MFE-CONTROLLER is
   vars ME ME' : ModuleExpression .
   vars O O' : Oid .
   var  QI : Qid .
+  vars T T' : Term .
   var  TL : TermList .
   vars QIL QIL' QIL'' QIL''' : QidList .
   var  TS : Map{ToolName, Oid} .
@@ -400,76 +423,75 @@ omod MFE-CONTROLLER is
   var  TN : ToolName .
   var  MN : ModuleName .
   var  B : Bool .
-  vars TEXT PROMPT IIPROMPT : String .
   var  N : Nat .
+  ---- in equations the variables for the class and the rest of the
+  ---- attributes are explicit
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+  var  Atts : AttributeSet .
 
-  ---- INPUT PARSING
+  ---- INPUT
+  ---- An input that parses in the grammar of MFE but not in that of Full
+  ---- Maude is an MFE command.
+  ceq accept(< O : X@MFE | input : _, output : _, partial-input : _, Atts >, QIL)
+    = < O : X@MFE | input : T, output : nil, partial-input : nil, Atts >
+      probe(O, 3, T)
+    if mayBeComplete(QIL)
+    /\ not lineCommand(head(QIL))
+    /\ not metaParse(GRAMMAR, markPeriods(unwrap(QIL)), '@Input@) :: ResultPair
+    /\ T := unmarkPeriods(getTerm(metaParse(MFE-GRAMMAR, markPeriods(unwrap(QIL)), '@Input@))) .
+
+  ---- An input that is complete and parses in neither grammar is given to the
+  ---- current tool, which answers with input-parsed(QIL, B); meanwhile, the
+  ---- input attribute holds waitingTool, so that no more input is read.  If
+  ---- the tool cannot parse it either, Full Maude's error is printed.
+  op waitingTool : -> Term .
+  eq waitingTool = 'waiting`for`tool.@Command@ .
   op wait-answer : QidList QidList -> Msg [ctor] .
-  op processLine : Oid QidList ResultPair -> Msg [ctor] .
 
-  rl [in] :
-    < O : MFE | partial-input : QIL, incomplete-input-prompt : IIPROMPT >
-    gotLine(O, stdin, TEXT)
-    =>  if TEXT == "\n" or startsWith(TEXT, "----") then 
-          < O : MFE | none >
-          getLine(stdin, O, IIPROMPT) 
-        else 
-          < O : MFE | partial-input : nil >
-          processLine(O, QIL tokenize(TEXT), metaParse(MFE-GRAMMAR, QIL tokenize(TEXT), '@Input@))
-        fi .
-  
-  rl [in] :  
-    ---- If the input parses in the grammar of FM extended with the general MFE commands,
-    ---- the input is directly handled by Full Maude (and the MFE object).
-    < O : MFE | prompt : PROMPT >
-    processLine(O, QIL, RP:ResultPair)
-    => < O : MFE | input : getTerm(RP:ResultPair) > .
-    
-  rl [in] :
-    < O : MFE | partial-input : nil, current-tool : O', prompt : PROMPT, incomplete-input-prompt : IIPROMPT >
-    processLine(O, QIL, noParse(N))
-    =>  if size(QIL) == N then
-          ---- If the input is incomplete (e.g., a module definition not yet finished), then save it and go on reading.
-          < O : MFE | partial-input : QIL >
-          getLine(stdin, O, IIPROMPT)
-        else 
-          ---- If it cannot be handled by the MFE object, the input is passed
-          ---- to the current tool. If no current tool an error message is generated.
-          ---- To avoid reparsing, the result of the parsing is saved, and if the
-          ---- current tool cannot handle the input either the saved message is printed out.
-          ---- The wait-answer message keeps the input and the corresponding error message.
-          ---- A to O' from O : input(QI QIL) message is sent to the current tool.
-          ---- And a input-parsed(QI QIL, B) message is expected from the current tool.
-          ---- B == true means that the tool was able to parse it. A false means that it wasn't.
-          < O : MFE | none > 
-          if O' == null-oid or O' == O then
-            (to O from O : input-parsed(QIL, false))
-          else 
-            to O' from O : input(QIL)
-          fi
-          wait-answer(QIL,
-            ('\r 'Warning: printSyntaxError(noParse(N), QIL) '\n 
-              '\r 'Error: '\o 'No 'parse 'for 'input. '\n))
-        fi .
+  ceq accept(< O : X@MFE | input : _, output : _, partial-input : _, current-tool : O', Atts >, QIL)
+    = < O : X@MFE | input : waitingTool, output : nil, partial-input : nil, current-tool : O', Atts >
+      (to O' from O : input(unwrap(QIL)))
+      wait-answer(unwrap(QIL), ('\r 'Warning: printSyntaxError(metaParse(GRAMMAR, markPeriods(unwrap(QIL)), '@Input@), unwrap(QIL))
+                        '\n '\r 'Error: '\o 'No 'parse 'for 'input. '\n))
+    if O' =/= O /\ O' =/= null-oid
+    /\ mayBeComplete(QIL)
+    /\ not lineCommand(head(QIL))
+    /\ not ignored(unwrap(QIL))
+    /\ not metaParse(MFE-GRAMMAR, markPeriods(unwrap(QIL)), '@Input@) :: ResultPair
+    /\ not unfinished(QIL, metaParse(GRAMMAR, markPeriods(unwrap(QIL)), '@Input@)) .
 
-  rl [in] :
-    < O : MFE | none >
+  rl [tool-parsed] :
+    < O : X@MFE | input : T, Atts@MFE >
     (to O from O' : input-parsed(QIL, true))
     wait-answer(QIL, QIL')
-    => < O : MFE | none > .
-  rl [in] :
-    < O : MFE | output : nil >
+    => < O : X@MFE | input : waitingOutput, Atts@MFE > .
+  rl [tool-parsed] :
+    < O : X@MFE | input : T, output : QIL'', Atts@MFE >
     (to O from O' : input-parsed(QIL, false))
-    wait-answer(QIL, QIL''')
-    => < O : MFE | output : QIL''' > .
+    wait-answer(QIL, QIL')
+    => < O : X@MFE | input : nilTermList, output : (QIL'' QIL'), Atts@MFE > .
+
+  ---- OUTPUT: the messages of the tools go to the output attribute, which
+  ---- Full Maude writes.  Reading the standard input blocks Maude, so once
+  ---- a tool has taken a command the input holds waitingOutput, and no more
+  ---- input is read, until the tool answers.
+  op waitingOutput : -> Term .
+  eq waitingOutput = 'waiting`for`output.@Command@ .
+
+  rl [out] :
+    < O : X@MFE | input : TL, output : QIL, Atts@MFE >
+    (to O from O' : output(QIL'))
+    => < O : X@MFE | input : (if TL == waitingOutput then nilTermList else TL fi),
+                     output : (QIL QIL'), Atts@MFE > .
 
   rl [select-tool] :
-    < O : MFE |
+    < O : X@MFE |
         input : ('select`tool_.['token[Ct]]),
         output : QIL,
         current-tool : O',
-        tools : TS >
-    => < O : MFE |
+        tools : TS, Atts@MFE >
+    => < O : X@MFE |
            input : nilTermList,
            output : (if TS[qid2name(getName(downQid(Ct)))] == undefined
                      then QIL 'Incorrect 'tool. '\n
@@ -479,81 +501,72 @@ omod MFE-CONTROLLER is
                            then O'
                            else TS[qid2name(getName(downQid(Ct)))]
                            fi),
-           tools : TS > .
+           tools : TS, Atts@MFE > .
 
   rl [help] :
-    < O : MFE | input : ('MFE`help`..@Command@), output : QIL >
-    => < O : MFE | input : nilTermList, output : (QIL mfe-help) > .
+    < O : X@MFE | input : ('MFE`help`..@Command@), output : QIL, Atts@MFE >
+    => < O : X@MFE | input : nilTermList, output : (QIL mfe-help), Atts@MFE > .
 
   rl [show-tools] :
-    < O : MFE | input : ('show`tools`..@Command@), output : QIL >
-    => < O : MFE | input : nilTermList, output : (QIL mfe-tools) > .
+    < O : X@MFE | input : ('show`tools`..@Command@), output : QIL, Atts@MFE >
+    => < O : X@MFE | input : nilTermList, output : (QIL mfe-tools), Atts@MFE > .
 
   rl [which-tool] :
-    < O : MFE | input : ('which`tool`..@Command@), output : QIL, current-tool : O', tools : (TN |-> O', TS) >
-    => < O : MFE | input : nilTermList, output : (QIL 'Current 'tool 'is name2qid(TN) '\n), current-tool : O', tools : (TN |-> O', TS) > .
+    < O : X@MFE | input : ('which`tool`..@Command@), output : QIL, current-tool : O', tools : (TN |-> O', TS), Atts@MFE >
+    => < O : X@MFE | input : nilTermList, output : (QIL 'Current 'tool 'is name2qid(TN) '\n), current-tool : O', tools : (TN |-> O', TS), Atts@MFE > .
 
   ---- show global state
   op pretty-print-global-state : Oid Map{ToolName, Oid} QidList -> Msg [ctor] .
 
   rl [show-global-state] :
-    < mfe : MFE | input : ('show`global`state`..@Command@), tools : ("MFE" |-> mfe, TS) >
-    => < mfe : MFE | input : nilTermList, tools : ("MFE" |-> mfe, TS) >
+    < mfe : X@MFE | input : ('show`global`state`..@Command@), tools : ("MFE" |-> mfe, TS), Atts@MFE >
+    => < mfe : X@MFE | input : nilTermList, tools : ("MFE" |-> mfe, TS), Atts@MFE >
        pretty-print-global-state(mfe, TS, 'Global 'state: '\n) .
 
   rl [show-global-state] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     pretty-print-global-state(O, (TN |-> O', TS), QIL)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O' from O : printState(TN))
        pretty-print-global-state(O, TS, QIL) .
   rl [show-global-state] :
-    < O : MFE | output : QIL >
+    < O : X@MFE | output : QIL, Atts@MFE >
     pretty-print-global-state(O, empty, QIL')
-    => < O : MFE | output : (QIL QIL') > .
+    => < O : X@MFE | output : (QIL QIL'), Atts@MFE > .
 
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : toolError(QIL'))
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(QIL')) .
 
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is terminating functional part B)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        if B ---- functional part
        then (to O from O' : output(mfe-success('The 'functional 'part 'of 'module eMetaPrettyPrint(MN) 'is 'terminating. '\n)))
        else (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'terminating. '\n)))
        fi .
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is non-terminating functional part B)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        if B ---- functional part
        then (to O from O' : output(mfe-success('The 'functional 'part 'of 'module eMetaPrettyPrint(MN) 'is 'non-terminating. '\n)))
        else (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'non-terminating. '\n)))
        fi .
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is sufficiently complete)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('Module eMetaPrettyPrint(MN) 'is 'sufficiently 'complete. '\n))) .
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN has free equational constructors)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('Module eMetaPrettyPrint(MN) 'has 'free 'equational 'constructors. '\n))) .
 
-  rl [out] :
-    < O : MFE | db : DB, input : TL, output : (QI QIL'), default : ME >
-    => < O : MFE | db : DB, input : TL, output : nil, default : ME >
-       write(stdout, O, printTokens(QI QIL')) .
-  rl [out] :
-    < O : MFE | none >
-    (to O from O' : output(QIL'))
-    => < O : MFE | none > 
-       write(stdout, O, printTokens(QIL')) .
 endom
 
 
@@ -617,6 +630,9 @@ omod MFE-CRC is
   ----   The state of the previous check is removed, and all proof obligations submitted
   ----   to the ITP are reset.
   ---- - A check for a module can also be removed with the remove CRC check.
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+
   class CRCBroker .
   class CRC |
     confluence-requester : Set{Oid}, 
@@ -894,120 +910,120 @@ omod MFE-CRC is
   ---- and send messages with teh common syntax.
   ---- TODO: Once the controler get into the game the messages will contain qid lists to be parsed.
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`Church-Rosser`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check Church-Rosser M)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`Church-Rosser`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`Church-Rosser_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check Church-Rosser M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`Church-Rosser_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`sort-decreasingness`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check sort-decreasingness M)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`sort-decreasingness`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`sort-decreasingness_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check sort-decreasingness M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`sort-decreasingness_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`confluence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check confluence M)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`confluence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`confluence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O' from O'' : check confluence M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : CRCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:CRCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`confluence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : CRCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:CRCBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
@@ -1304,14 +1320,14 @@ omod MFE-CRC is
     => < O' : CRC | none > .
 
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is ground-Church-Rosser)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'ground 'Church-Rosser. '\n))) .
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is Church-Rosser)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'Church-Rosser. '\n))) .
 
   ---- TODO The declaration of the unregisterdProofs in the crchc file.
@@ -1342,6 +1358,9 @@ endom
 omod MFE-ChC is
   inc MFE-CRC .
   pr ChC-BANNER .
+
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
 
   class ChCBroker .
   subclass ChCBroker < Tool .
@@ -1468,80 +1487,80 @@ omod MFE-ChC is
     = (to O from O' : ('check`ground`coherence_.[T])) .
 
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`coherence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O' from O'' : check coherence M ground: false)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`coherence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O5 from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`coherence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O' from O5 : check coherence M ground: false)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`coherence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O5 from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`ground`coherence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O' from O5 : check coherence M ground: true)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`ground`coherence`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O5 from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`ground`coherence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O' from O5 : check coherence M ground: true)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : ChCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:ChCBroker | A@0:AttributeSet >
     (to O' from O5 : ('check`ground`coherence_.[T]))
-    => < O : MFE | db : DB >
-       < O' : ChCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:ChCBroker | A@0:AttributeSet >
        (to O5 from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
@@ -1766,14 +1785,14 @@ omod MFE-ChC is
     => < O' : ChC | none > .
 
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is coherent)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'coherent. '\n))) .
   rl [out] :
-    < O : MFE | none >
+    < O : X@MFE | Atts@MFE >
     (to O from O' : module MN is ground-coherent)
-    => < O : MFE | none >
+    => < O : X@MFE | Atts@MFE >
        (to O from O' : output(mfe-success('The 'module eMetaPrettyPrint(MN) 'is 'ground-coherent. '\n))) .
 endom
 
@@ -1786,6 +1805,9 @@ mod MFE-ITP is
   inc MFE-CONTROLLER .
   pr ITP .
   inc ITP-EXTENDED-SYNTAX .
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+
 ---  pr ITP-BANNER .
 
   op init-itp : Map{ToolName, Oid} -> Configuration [ctor] .
@@ -1827,10 +1849,10 @@ mod MFE-ITP is
 -------------------------------------------------------------------------------
  crl [itp-parse-cmd-stdin-null] :
    < OITP : ITPBroker | itp-default : null-itp >
-   < O : MFE | db : DB >
+   < O : X@MFE | db : DB, Atts@MFE >
    to OITP from O' : input(NeQIL)
    => < OITP : ITPBroker | itp-default : null-itp >
-      < O : MFE | db : DB >
+      < O : X@MFE | db : DB, Atts@MFE >
       (to OITP from O' : itp-cmd(Cmd))
       (to O' from OITP : input-parsed(NeQIL, true))
    if metaParse(itp-grammar, NeQIL, 'Input) : ResultPair
@@ -1839,11 +1861,11 @@ mod MFE-ITP is
  crl [itp-parse-cmd-stdin-non-null] :
    < OITP : ITPBroker | itp-default : O >
    < O : ITP | none >
-   < O' : MFE | db : DB >
+   < O' : X@MFE | db : DB, Atts@MFE >
    to OITP from O' : input(NeQIL)
    => < OITP : ITPBroker | itp-default : O >
       < O : ITP | none >
-      < O' : MFE | db : DB >
+      < O' : X@MFE | db : DB, Atts@MFE >
       (to OITP from O' : itp-cmd(Cmd))
       (to O' from OITP : input-parsed(NeQIL, true))
    if metaParse(itp-grammar, NeQIL, 'Input) : ResultPair
@@ -2024,10 +2046,10 @@ mod MFE-ITP is
 
   crl [itp-exec-error] :
     < OITP : ITPBroker | none >
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     (to OITP from O' : input(NeQIL))
     => < OITP : ITPBroker | none >
-       < O : MFE | db : DB >
+       < O : X@MFE | db : DB, Atts@MFE >
        (to O' from OITP : output(Msg))
        (to O' from OITP : input-parsed(NeQIL, false))
     if metaParse(itp-grammar, NeQIL, 'Input) : ResultPair
@@ -2035,10 +2057,10 @@ mod MFE-ITP is
     /\ itp-error(Msg) := exec(Cmd) .
   crl [itp-exec-error-failure] :
     < OITP : ITPBroker | none >
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     (to OITP from O' : input(NeQIL))
     => < OITP : ITPBroker | none >
-       < O : MFE | db : DB >
+       < O : X@MFE | db : DB, Atts@MFE >
        (to O' from OITP : output(
                              if getDefaultGoal(Atts) :: Goal
                              then 'Unable 'to 'interpret 'command. '\n
@@ -2051,20 +2073,20 @@ mod MFE-ITP is
 
   crl [itp-parse-error] :
     < OITP : ITPBroker | none >
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     (to OITP from O' : input(NeQIL))
     => < OITP : ITPBroker | none >
-       < O : MFE | db : DB >
+       < O : X@MFE | db : DB, Atts@MFE >
        (to O' from OITP : output(QIL'))
        (to O' from OITP : input-parsed(NeQIL, false))
     if metaParse(itp-grammar, NeQIL, 'Input) : ResultPair
     /\ parse-input-error(QIL') := parse-cmd(Atts, NeQIL, DB) .
   crl [itp-parse-error-null] :
     < OITP : ITPBroker | itp-default : null-itp >
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     (to OITP from O' : input(NeQIL))
     => < OITP : ITPBroker | itp-default : null-itp >
-       < O : MFE | db : DB >
+       < O : X@MFE | db : DB, Atts@MFE >
        (to O' from OITP : output(QIL'))
        (to O' from OITP : input-parsed(NeQIL, false))
     if metaParse(itp-grammar, NeQIL, 'Input) : ResultPair
@@ -2089,8 +2111,11 @@ omod MFE-SCC is
   inc MFE-CONTROLLER .
   pr MFE-TEXT-STYLE .
   inc META-MODULE .
-  pr CC .
+  pr SCC-MFE .
   pr CC-BANNER .
+
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
 
   class SCCBroker .
   subclass SCCBroker < Tool .
@@ -2121,7 +2146,7 @@ omod MFE-SCC is
 
   op SCC-GRAMMAR : -> FModule .
   eq SCC-GRAMMAR
-   = addImports((including 'CC-SIGN .), BUBBLES) .
+   = addImports((including 'SCC-SIGN .), BUBBLES) .
 
   rl init-scc(TS)
     => < TS["SCC"] : SCCBroker |
@@ -2190,35 +2215,35 @@ omod MFE-SCC is
        to O' from O : state(showStateSCC( < O : SCC | none > )) .
 
   crl [check-sc] :
-    < O : MFE | db : DB >
-    < O' : SCCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:SCCBroker | A@0:AttributeSet >
     (to O' from O5 : ('scc_.[T]))
-    => < O : MFE | db : DB > < O' : SCCBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet >
        (to O' from O5 : check sc M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
 
   crl [check-sc] :
-    < O : MFE | db : DB > < O' : SCCBroker | none > (to O' from O5 : ('scc_.[T]))
-    => < O : MFE | db : DB > < O' : SCCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet > (to O' from O5 : ('scc_.[T]))
+    => < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet >
        (to O5 from O' : output(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   crl [check-free] :
-    < O : MFE | db : DB >
-    < O' : SCCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:SCCBroker | A@0:AttributeSet >
     (to O' from O5 : ('free_.[T]))
-    => < O : MFE | db : DB > < O' : SCCBroker | none > (to O' from O5 : check free M)
+    => < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet > (to O' from O5 : check free M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
 
   crl [check-free] :
-    < O : MFE | db : DB > < O' : SCCBroker | none > (to O' from O5 : ('free_.[T]))
-    => < O : MFE | db : DB > < O' : SCCBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet > (to O' from O5 : ('free_.[T]))
+    => < O : X@MFE | db : DB, Atts@MFE > < O' : V@0:SCCBroker | A@0:AttributeSet >
        (to O5 from O' : output(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
@@ -2433,6 +2458,7 @@ endom
 
 omod TERMINATION-CHECKER is
   pr PROC-TPDB .
+  pr NS-FM-MODULE-HANDLING .   ---- eraseRls
   inc MFE-TOOL .
   pr 3BOOL .
   inc FILE . 
@@ -2743,6 +2769,9 @@ omod MFE-MTT is
   inc TERMINATION-CHECKER .
   pr LEXICAL .
 
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+
   op init-mtt : Map{ToolName, Oid} -> Configuration [ctor] .
 
   vars O O' O'' O''' O4 O5 OMFE OCRC OChC OITP OSCC OMTT : Oid .
@@ -2845,27 +2874,27 @@ omod MFE-MTT is
   eq parseModExp('token[T]) = downQid(T) .
 
   rl [mtt-select-external-tool] :
-    < O : MTTBroker | external-tool : TOOL >
+    < O : V@0:MTTBroker | external-tool : TOOL, A@0:AttributeSet >
     (to O from O' : 'select`external`tool_.['token[T]])
-    => < O : MTTBroker | external-tool : string(downQid(T)) >
+    => < O : V@0:MTTBroker | external-tool : string(downQid(T)), A@0:AttributeSet >
        (to O' from O : output(downQid(T) 'is 'now 'the 'current 'external 'tool. '\n)).
 
   rl [mtt-select-path] :
-    < O : MTTBroker | path : P >
+    < O : V@0:MTTBroker | path : P, A@0:AttributeSet >
     (to O from O' : 'select`path_.[T])
-    => < O : MTTBroker | path : parsePath(T) >
+    => < O : V@0:MTTBroker | path : parsePath(T), A@0:AttributeSet >
        (to O' from O : output(qid(string(parsePath(T))) 'is 'now 'the 'checking 'path. '\n)).
 
   rl [mtt-show-path] :
-    < O : MTTBroker | path : P >
+    < O : V@0:MTTBroker | path : P, A@0:AttributeSet >
     (to O from O' : 'show`current`path`..@Command@)
-    => < O : MTTBroker | path : P >
+    => < O : V@0:MTTBroker | path : P, A@0:AttributeSet >
        (to O' from O : output('The 'current 'path 'for 'termination 'checks 'is qid(string(P)) '\n)).
 
   rl [mtt-show-graph] :
-    < O : MTTBroker | none >
+    < O : V@0:MTTBroker | A@0:AttributeSet >
     (to O from O' : 'show`transformation`graph`..@Command@)
-    => < O : MTTBroker | none >
+    => < O : V@0:MTTBroker | A@0:AttributeSet >
        (to O' from O : output('The 'transformation 'graph 'is '\n
         '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s 'SRWT '\n
         '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '\s '/ '\s '\s '\s '\\ '\n
@@ -2889,80 +2918,80 @@ omod MFE-MTT is
   ---- These rules take the messages with the terms resulting from the parsing
   ---- and send messages with the common syntax.
   crl
-    < O : MFE | db : DB, default : MN >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
     < O' : MTTBroker | path : P >
     (to O' from O'' : ('check`termination`..@Command@))
-    => < O : MFE | db : DB, default : MN >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
        < O' : MTTBroker | path : P >
        (to O' from O'' : check termination M using P functional part false)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : MTTBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:MTTBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`termination`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : MTTBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:MTTBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : MTTBroker | path : P >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
     (to O' from O'' : ('check`termination`functional`part`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : MTTBroker | path : P >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
        (to O' from O'' : check termination M using P functional part true)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl
-    < O : MFE | db : DB, default : MN >
-    < O' : MTTBroker | none >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
+    < O' : V@0:MTTBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`termination`functional`part`..@Command@))
-    => < O : MFE | db : DB, default : MN >
-       < O' : MTTBroker | none >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
+       < O' : V@0:MTTBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   crl
-    < O : MFE | db : DB >
-    < O' : MTTBroker | path : P >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
     (to O' from O'' : ('check`termination_.[T]))
-    => < O : MFE | db : DB >
-       < O' : MTTBroker | path : P >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
        (to O' from O'' : check termination M using P functional part false)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl
-    < O : MFE | db : DB >
-    < O' : MTTBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:MTTBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`termination_.[T]))
-    => < O : MFE | db : DB >
-       < O' : MTTBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:MTTBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
 
   crl [check-termination-command] :
-    < O : MFE | db : DB >
-    < O' : MTTBroker | path : P >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
     (to O' from O'' : ('check`termination`functional`part_.[T]))
-    => < O : MFE | db : DB >
-       < O' : MTTBroker | path : P >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:MTTBroker | path : P, A@0:AttributeSet >
        (to O' from O'' : check termination M using P functional part true)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl [check-termination-command] :
-    < O : MFE | db : DB >
-    < O' : MTTBroker | none >
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : V@0:MTTBroker | A@0:AttributeSet >
     (to O' from O'' : ('check`termination`functional`part_.[T]))
-    => < O : MFE | db : DB >
-       < O' : MTTBroker | none >
+    => < O : X@MFE | db : DB, Atts@MFE >
+       < O' : V@0:MTTBroker | A@0:AttributeSet >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
@@ -3129,6 +3158,9 @@ mod MFE-EqE is
   pr MFE-TOOL .
   pr SET{Oid} .
 
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+
   --- if the given module does not import module BOOL,
   --- it enriches the module with equality and gives it the given module name
   op eqEnrich : Module ModuleName -> Module .
@@ -3202,61 +3234,61 @@ mod MFE-EqE is
 
  ---- enrich
   crl [ee] :
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     < O' : EqEBroker | none >
     (to O' from O'' : ('ee_.[T]))
-    => < O : MFE | db : DB' >
+    => < O : X@MFE | db : DB', Atts@MFE >
        < O' : EqEBroker | none >
        (to O' from O'' : enrich M)
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ M := getFlatModule(ME', DB') .
   crl [ee] :
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     < O' : EqEBroker | none >
     (to O' from O'' : ('ee_.[T]))
-    => < O : MFE | db : DB >
+    => < O : X@MFE | db : DB, Atts@MFE >
        < O' : EqEBroker | none >
        (to O'' from O' : toolError(QIL))
     if ME := parseModExp(T)
     /\ < DB' ; ME' > := evalModExp(ME, DB)
     /\ unitError(QIL) := getFlatModule(ME', DB') .
   crl [ee] :
-    < O : MFE | db : DB, default : MN >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
     < O' : EqEBroker | none >
     (to O' from O'' : ('ee`..@Command@))
-    => < O : MFE | db : DB', default : MN >
+    => < O : X@MFE | db : DB', default : MN, Atts@MFE >
        < O' : EqEBroker | none >
        (to O' from O'' : enrich M)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl [ee] :
-    < O : MFE | db : DB, default : MN >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
     < O' : EqEBroker | none >
     (to O' from O'' : ('ee`..@Command@))
-    => < O : MFE | db : DB, default : MN >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
        < O' : EqEBroker | none >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   rl [ee-public] :
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     < O' : EqEBroker | none >
     (to O' from O'' : enrich M)
     => if isParameterized?(M)
-       then < O : MFE | db : DB >
+       then < O : X@MFE | db : DB, Atts@MFE >
             < O' : EqEBroker | none >
             (to O'' from O' : output(mfe-error('The 'EqE 'cannot 'enrich 'parameterized 'modules. '\n)))
        else if M :: STheory
-            then < O : MFE | db : DB >
+            then < O : X@MFE | db : DB, Atts@MFE >
                  < O' : EqEBroker | none >
                  (to O'' from O' : output(mfe-error('The 'EqE 'cannot 'enrich 'theories. '\n)))
             else if has==(M)
-                 then < O : MFE | db : evalModule(enrich(M), none, DB) > --------------- enrich?
+                 then < O : X@MFE | db : evalModule(enrich(M), none, DB), Atts@MFE > --------------- enrich?
                       < O' : EqEBroker | none >
                       (to O'' from O' : output('The 'equational 'enrichment 'of 'module getName(M) 'is 'now 'available '`( getName(enrich(M)) '`) '\n))
-                 else < O : MFE | db : evalModule(eq-enrich(M), none, DB) > --------------- eq-enrich?
+                 else < O : X@MFE | db : evalModule(eq-enrich(M), none, DB), Atts@MFE > --------------- eq-enrich?
                       < O' : EqEBroker | none >
                       (to O'' from O' : output('The 'equational 'enrichment 'of 'module getName(M) 'is 'now 'available '`( getName(eq-enrich(M)) '`) '\n))
                  fi
@@ -3355,29 +3387,29 @@ mod MFE-ERTP is
   var G : ERTPGoal .
 
   crl [prove] :
-    < O : MFE | db : DB, default : MN >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
     < O' : ERTPBroker | none >
     (to O' from O'' : ('prove_.[T]))
-    => < O : MFE | db : DB', default : MN >
+    => < O : X@MFE | db : DB', default : MN, Atts@MFE >
        < O' : ERTPBroker | none >
        (to O' from O'' : prove goal(T) in M)
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ M := getFlatModule(ME, DB') .
   crl [prove] :
-    < O : MFE | db : DB, default : MN >
+    < O : X@MFE | db : DB, default : MN, Atts@MFE >
     < O' : ERTPBroker | none >
     (to O' from O'' : ('prove_.[T]))
-    => < O : MFE | db : DB, default : MN >
+    => < O : X@MFE | db : DB, default : MN, Atts@MFE >
        < O' : ERTPBroker | none >
        (to O'' from O' : toolError(QIL))
     if < DB' ; ME > := evalModExp(MN, DB)
     /\ unitError(QIL) := getFlatModule(ME, DB') .
 
   rl [prove-public] :
-    < O : MFE | db : DB >
+    < O : X@MFE | db : DB, Atts@MFE >
     < O' : ERTPBroker | none >
     (to O' from O'' : prove G in M)
-    => < O : MFE | db : DB >
+    => < O : X@MFE | db : DB, Atts@MFE >
        < O' : ERTPBroker | none >
        (to O'' from O' : output('Something 'should 'have 'been 'proved. '\n)) .
 endm
@@ -3389,14 +3421,88 @@ endm
 *** 'Redefinition' of the FULL-MAUDE module. The init rule now creates an
 *** instance of class CRChC. The init rule now takes CRChC objects, and for them
 *** it uses CRChC-GRAMMAR instead of GRAMMAR to parse inputs.
+--------------------------------------------------------------------------------
+--- MFE-MTA: the Maude Termination Assistant (MTA/mta.maude) as an MFE tool
+--------------------------------------------------------------------------------
+omod MFE-MTA-CLASS is
+  inc MFE-TOOL .
+  class MTABroker .
+  subclass MTABroker < Tool .
+endom
+
+omod MFE-MTA is
+  inc MFE-MTA-CLASS .
+  inc MFE-CONTROLLER .
+  pr MTA-CHECKS .
+  pr MTA-BANNER .
+
+  op init-mta : Map{ToolName, Oid} -> Configuration .
+
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+  var  X@MTA : MTABroker .
+  var  Atts@MTA : AttributeSet .
+  vars O O' O'' : Oid .
+  vars DB DB' : Database .
+  vars ME ME' : ModuleExpression .
+  var  T : Term .
+  var  M : Module .
+  var  QIL : QidList .
+  var  TS : Map{ToolName, Oid} .
+
+  op MTA-GRAMMAR : -> FModule .
+  eq MTA-GRAMMAR = addImports((including 'MTA-SIGN .), BUBBLES) .
+
+  rl init-mta(TS)
+    => < TS["MTA"] : MTABroker |
+         grammar : MTA-GRAMMAR,
+         tools : TS,
+         current : null-oid,
+         index : 0,
+         reg : empty > .
+
+  rl [mta-help] :
+    < O : MTABroker | none >
+    (to O from O' : 'MTA`help`..@Command@)
+    => < O : MTABroker | none >
+       (to O' from O : output(mta-help)) .
+
+  ---- check-AvCrpo M . and check-poly M . check the flat module M of the
+  ---- database of MFE.
+  op mta-check : Qid Module -> QidList .
+  eq mta-check('check-AvCrpo_., M) = mta-check-acrpo(M) .
+  eq mta-check('check-poly_., M) = mta-check-poly(M) .
+
+  crl [mta-check] :
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : X@MTA | Atts@MTA >
+    (to O' from O'' : F:Qid[T])
+    => < O : X@MFE | db : DB', Atts@MFE >
+       < O' : X@MTA | Atts@MTA >
+       (to O'' from O' : output(mta-check(F:Qid, getFlatModule(ME', DB'))))
+    if F:Qid == 'check-AvCrpo_. or F:Qid == 'check-poly_.
+    /\ < DB' ; ME' > := evalModExp(parseModExp(T), DB)
+    /\ getFlatModule(ME', DB') :: Module .
+  crl [mta-check] :
+    < O : X@MFE | db : DB, Atts@MFE >
+    < O' : X@MTA | Atts@MTA >
+    (to O' from O'' : F:Qid[T])
+    => < O : X@MFE | db : DB', Atts@MFE >
+       < O' : X@MTA | Atts@MTA >
+       (to O'' from O' : output(QIL))
+    if F:Qid == 'check-AvCrpo_. or F:Qid == 'check-poly_.
+    /\ < DB' ; ME' > := evalModExp(parseModExp(T), DB)
+    /\ unitError(QIL) := getFlatModule(ME', DB') .
+endom
+
 omod MFE is ---- MAUDE-FORMAL-ENVIRONMENT
-  inc STD-STREAM .
   inc MFE-CONTROLLER .
   ---- pr MFE-ITP .
   pr MFE-SCC .
   pr MFE-CRC .
   pr MFE-ChC .
   pr MFE-MTT .
+  pr MFE-MTA .
   ---- pr MFE-EqE .
   ---- pr MFE-ERTP .
   ---- pr MFE-GLOT .
@@ -3404,95 +3510,63 @@ omod MFE is ---- MAUDE-FORMAL-ENVIRONMENT
   pr META-MFE-SIGN .
   pr FM-BANNER .
 
+
   ---- subsort NeConstantSet < NeAtomicITPTermSet . ---- Added to avoid preregularity problems due
   ---- subsort ConstantSet < AtomicITPTermSet .     ---- to declarations coming from SCC and ITP
 
-  op init : -> Configuration .
-  op {_} : Configuration -> Configuration [ctor] .
-
   ---- Oids for the tools' brokers
   ---- add a new constant for a new tool
-  ops crc chc mtt scc itp eqe ertp glot : -> Oid .
+  ops crc chc mtt mta scc itp eqe ertp glot : -> Oid .
 
   op TOOLS : -> Map{ToolName, Oid} .
   eq TOOLS = ("MFE" |-> mfe,
               "CRC" |-> crc,
               "ChC" |-> chc,
               ---- "ITP" |-> itp,
-              "SCC" |-> scc
+              "SCC" |-> scc,
+              "MTA" |-> mta
               ---- "MTT" |-> mtt,
               ---- "EqE" |-> eqe,
               ---- "ERTP" |-> ertp,
               ---- "GLOT" |-> glot
               ) .
 
-  rl [init] :
-     init
-     => { <>
-          < mfe : MFE |
-              db : initialDatabase,
-              partial-input : nil,
-              input : nilTermList,
-              output : ('\n
-                        '\s '\s '\s '\s tokenize(fm-banner) '\n 
-                        '\n
-                        '\s '\s '\s '\s tokenize(mfe-banner) '\n
-                        '\s '\s '\s '\s '\s '\s tokenize(crc-banner) '\n
-                        '\s '\s '\s '\s '\s '\s tokenize(chc-banner) '\n
-                        ---- '\s '\s '\s '\s tokenize(itp-banner) '\n
-                        '\s '\s '\s '\s '\s '\s tokenize(cc-banner) '\n
-                        ---- '\s '\s '\s '\s '\s '\s tokenize(mtt-banner) '\n
-                        ---- '\s '\s '\s '\s tokenize(eqe-banner) '\n
-                        ---- '\s '\s '\s '\s tokenize(ertp-banner) '\n
-                        ---- '\s '\s '\s '\s tokenize(glot-banner) '\n 
-                        '\n
-                       ),
-              default : 'CONVERSION,
-              current-tool : mfe,
-              tools : TOOLS,
-              prompt : "MFE>", 
-              incomplete-input-prompt : "> " >
-          init-crc(TOOLS)
-          init-chc(TOOLS)
-          ---- init-itp(TOOLS)
-          init-scc(TOOLS)
-          ---- init-mtt(TOOLS)
-          ---- init-eqe(TOOLS)
-          ---- init-ertp(TOOLS)
-          ---- init-glot(TOOLS)
-        } .
+  ---- start(DIR, FILES) starts MFE in directory DIR (with its final slash, or
+  ---- the empty string for the current directory of Maude), loading the files
+  ---- FILES before reading the terminal (as init in Full Maude 3.6).
+  op start : String QidList -> Configuration .
+  var  DIR : String .
+  var  QIL : QidList .
 
-  rl [out] :
-    < mfe : MFE | none >
-    wrote(mfe, stdout)
-    => < mfe : MFE | none >
-       getLine(stdin, mfe, "MFE> ") .
+  rl [start] :
+     start(DIR, QIL)
+     => <>
+        < mfe : MFE |
+            db : initialDatabase, input : nilTermList, output : nil,
+            default : 'CONVERSION, partial-input : nil, comment-depth : 0,
+            sources : terminal(DIR), io : writing, pending : QIL, loaded : nil,
+            last-search : nilTermList, last-search-in : 'CONVERSION,
+            current-tool : mfe, tools : TOOLS >
+        write(stdout, mfe,
+          printTokens('\n '\s '\s '\s '\s tokenize(banner) '\n
+                      '\n
+                      '\s '\s '\s '\s tokenize(mfe-banner) '\n
+                      '\s '\s '\s '\s '\s '\s tokenize(crc-banner) '\n
+                      '\s '\s '\s '\s '\s '\s tokenize(chc-banner) '\n
+                      '\s '\s '\s '\s '\s '\s tokenize(cc-banner) '\n
+                      '\s '\s '\s '\s '\s '\s tokenize(mta-banner) '\n
+                      '\n))
+        init-crc(TOOLS)
+        init-chc(TOOLS)
+        init-scc(TOOLS)
+        init-mta(TOOLS) .
+
+  ---- When MFE leaves, the tools are removed too, so that the external
+  ---- rewriting ends with none (Full Maude's leave rule only removes its own
+  ---- object and the portal).
+  var  Conf : Configuration .
+  var  X@MFE : MFE .
+  var  Atts@MFE : AttributeSet .
+  var  Atts : AttributeSet .
+  eq <> < mfe : X@MFE | io : leaving, Atts > wrote(mfe, O:Oid) Conf = none .
 endom
-
-set show command off . 
-
-set trace off .
-set trace select on .
-trace select 
-    ---- mtt-response 
-    crcCritPairs
-    prepNarrowingSols
-    metaNarrowSearch
-    .
-erew init .
-
-eof
-set print conceal on .
-print conceal fmod_is_sorts_.____endfm
-              mod_is_sorts_._____endm
-              omod_is_sorts_.________endom
-              db
-              cps`:_
-              proof`:_
-              module`:_
-              grammar`:_
-              ---tools`:_
-              unregisterProofs
-              .
-
-

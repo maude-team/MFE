@@ -1,0 +1,14 @@
+---- SCC regression test (identity attributes): run with ../run-tests.py
+set include BOOL off .
+---- comm + id, no assoc
+fmod CU is
+  sorts Nat .
+  op 0 : -> Nat [ctor] .
+  op s : Nat -> Nat [ctor] .
+  op _#_ : Nat Nat -> Nat [ctor comm id: 0] .
+  op h : Nat -> Nat .
+  eq h(0 # N:Nat) = 0 .
+endfm
+
+select tool SCC .
+scc CU .

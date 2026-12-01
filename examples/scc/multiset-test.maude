@@ -1,0 +1,129 @@
+load multiset.maude
+
+mod MULTISET-TEST is
+  inc MULTISET-ALGEBRA * (sort Bool to MBool) .
+  pr BOOL .
+endm
+
+*** constructors
+red (s(0), 0) == (0, s(0)) .
+red (mt, s(0)) == s(0) .
+red (0, 0, s(0)) == (s(0), 0, 0) .
+
+*** addition
+red 0 + 0 == 0 .
+red s(0) + 0 == s(0) .
+red 0 + s(0) == s(0) .
+red s(s(0)) + s(0) == s(s(s(0))) .
+red s(s(0)) + s(s(s(0))) == s(s(s(s(s(0))))) .
+
+*** truncated subtraction (monus)
+red s(s(0)) - 0 == s(s(0)) .
+red 0 - s(0) == 0 .
+red s(s(0)) - s(0) == s(0) .
+red s(0) - s(s(0)) == 0 .
+red s(s(s(0))) - s(s(0)) == s(0) .
+red 0 - 0 == 0 .
+
+*** min
+red min(0, 0) == 0 .
+red min(0, s(0)) == 0 .
+red min(s(0), 0) == 0 .
+red min(s(s(0)), s(0)) == s(0) .
+red min(s(0), s(s(0))) == s(0) .
+red min(s(s(0)), s(s(0))) == s(s(0)) .
+
+*** natural equality
+red (0 =n= 0) == True .
+red (0 =n= s(0)) == False .
+red (s(0) =n= 0) == False .
+red (s(s(0)) =n= s(s(0))) == True .
+red (s(0) =n= s(s(0))) == False .
+red (s(s(0)) =n= s(0)) == False .
+
+*** natural order
+red (0 =< 0) == True .
+red (0 =< s(0)) == True .
+red (s(0) =< 0) == False .
+red (s(0) =< s(0)) == True .
+red (s(0) =< s(s(0))) == True .
+red (s(s(0)) =< s(0)) == False .
+
+*** difference
+red mt \ 0 == mt .
+red (0, s(0)) \ mt == (0, s(0)) .
+red 0 \ 0 == mt .
+red s(0) \ 0 == s(0) .
+red 0 \ s(0) == 0 .
+red (0, s(0)) \ 0 == s(0) .
+red (0, s(0)) \ s(0) == 0 .
+red (0, s(0)) \ s(s(0)) == (0, s(0)) .
+red (0, s(0)) \ (0, s(0)) == mt .
+red (0, 0, s(0)) \ 0 == (0, s(0)) .
+red (0, s(0), s(s(0))) \ (0, s(s(0))) == s(0) .
+red mt \ (0, s(0)) == mt .
+red mt \ mt == mt .
+
+*** subset
+red (mt C= mt) == True .
+red (mt C= (0, s(0))) == True .
+red (0 C= 0) == True .
+red (0 C= s(0)) == False .
+red (0 C= (0, s(0))) == True .
+red (s(0) C= (0, s(0))) == True .
+red (s(s(0)) C= (0, s(0))) == False .
+red (0 C= mt) == False .
+red ((0, s(0)) C= mt) == False .
+red ((0, s(0)) C= 0) == False .
+red ((0, s(0)) C= (0, s(0))) == True .
+red ((0, s(0)) C= (0, s(0), s(s(0)))) == True .
+red ((0, 0) C= 0) == False .
+red ((0, 0) C= (0, 0)) == True .
+red ((0, 0) C= (0, s(0))) == False .
+
+*** membership
+red (0 in mt) == False .
+red (0 in 0) == True .
+red (0 in s(0)) == False .
+red (0 in (s(0), 0)) == True .
+red (s(s(0)) in (0, s(0))) == False .
+red (s(0) in (0, s(0), s(s(0)))) == True .
+
+*** multiset equality
+red (mt =e= mt) == True .
+red (0 =e= 0) == True .
+red (0 =e= s(0)) == False .
+red ((0, s(0)) =e= (s(0), 0)) == True .
+red ((0, 0) =e= 0) == False .
+red ((0, s(0)) =e= (0, s(s(0)))) == False .
+red ((0, 0, s(0)) =e= (s(0), 0, 0)) == True .
+red ((0, s(0)) =e= mt) == False .
+
+*** intersection
+red mt & mt == mt .
+red mt & (0, s(0)) == mt .
+red (0, s(0)) & mt == mt .
+red (0, s(0)) & (s(0), s(s(0))) == s(0) .
+red (0, s(0), s(s(0))) & (0, s(s(0))) == (0, s(s(0))) .
+red (0, 0) & 0 == 0 .
+red 0 & (0, 0) == 0 .
+red (0, s(0)) & (s(s(0)), s(s(s(0)))) == mt .
+
+*** cardinality
+red | mt | == 0 .
+red | 0 | == s(0) .
+red | 0, s(0) | == s(s(0)) .
+red | 0, s(0), s(s(0)) | == s(s(s(0))) .
+red | 0, 0 | == s(s(0)) .
+red | 0, 0, s(0) | == s(s(s(0))) .
+
+*** multiplicity
+red mult(0, mt) == 0 .
+red mult(0, 0) == s(0) .
+red mult(0, s(0)) == 0 .
+red mult(s(0), 0) == 0 .
+red mult(0, (0, s(0))) == s(0) .
+red mult(0, (0, 0, s(0))) == s(s(0)) .
+red mult(s(0), (0, s(0), s(0), s(s(0)))) == s(s(0)) .
+
+quit

@@ -1,0 +1,69 @@
+---- libceta crash: EXC_BREAKPOINT (SIGTRAP, exit 133) in
+---- ceta::intersect(const linear_set_group&, const linear_set_group&),
+---- reached from the CetaSymbol hook (test-emptiness) on a tree automaton
+---- with an AC symbol (_+_ [assoc comm]). The crash is NOT deterministic:
+---- some runs answer, most trap.
+----
+---- The automaton below is what MFE's SCC (maude-team/MFE, src/SCC/scc.maude)
+---- builds with sca(...) for the module
+----
+----   fmod T is
+----     sorts Nat NzNat .  subsort NzNat < Nat .
+----     op 0 : -> Nat [ctor] .  op 1 : -> NzNat [ctor] .
+----     op _+_ : Nat Nat -> Nat [assoc comm] .
+----     op _+_ : Nat NzNat -> NzNat [ditto] .
+----     op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+----   endfm
+----
+---- Run with any CETA-enabled Maude, e.g.:
+----   env -u MAUDE_LIB <maude with the CETA hook> -no-banner ceta-ac-crash.maude
+
+fmod CETA-PROBE is
+  protecting META-LEVEL .
+  sort EmptinessResult .
+  op empty : -> EmptinessResult [ctor] .
+  op accepting : Term Term -> EmptinessResult [ctor] .
+  op invalid-input : -> EmptinessResult [ctor] .
+  op test-emptiness : Module ~> EmptinessResult
+    [special (id-hook CetaSymbol
+              op-hook shareWith (metaReduce : Module Term ~> ResultPair)
+              op-hook emptySymbol (empty : ~> EmptinessResult)
+              op-hook acceptingTermSymbol (accepting : Term Term ~> EmptinessResult)
+              op-hook invalidInputSymbol (invalid-input : ~> EmptinessResult)
+              op-hook qidSetSymbol (_;_ : QidSet QidSet ~> QidSet))] .
+endfm
+
+red test-emptiness(
+mod 'T-SCA is protecting 'BOOL . sorts 'NatLit ; 'NatLitSet ;
+    'NatState ; 'NatTree . subsort 'NatLit < 'NatLitSet . subsort 'NatState <
+    'NatLit . op '!_ : 'NatState -> 'NatLit[ctor]. op '0 : nil -> 'NatTree[
+    ctor]. op '1 : nil -> 'NatTree[ctor]. op '_+_ : 'NatTree 'NatTree ->
+    'NatTree[assoc comm ctor]. op '_:_ : 'NatTree 'NatState -> 'NatTree[ctor
+    frozen(1)]. op '_;_ : 'NatLitSet 'NatLitSet -> 'NatLitSet[assoc comm ctor
+    id('none.NatLitSet)]. op 'accept : 'NatLitSet -> '`[Bool`][none]. op 'cNat
+    : nil -> 'NatState[ctor]. op 'cNzNat : nil -> 'NatState[ctor]. op 'dNat :
+    nil -> 'NatState[ctor]. op 'dNzNat : nil -> 'NatState[ctor]. op 'k`[Nat`] :
+    nil -> 'NatState[ctor]. op 'none : nil -> 'NatLitSet[ctor]. op 'r`[Nat`] :
+    nil -> 'NatState[ctor]. none eq 'accept['_;_['!_['r`[Nat`].NatState], '!_[
+    'cNat.NatState], 'dNat.NatState, 'X:NatLitSet]] = 'true.Bool[none]. eq
+    'accept['_;_['!_['r`[Nat`].NatState], '!_['cNzNat.NatState],
+    'dNzNat.NatState, 'X:NatLitSet]] = 'true.Bool[none]. rl '0.NatTree => '_:_[
+    '0.NatTree, 'cNat.NatState][none]. rl '0.NatTree => '_:_['0.NatTree,
+    'k`[Nat`].NatState][none]. rl '1.NatTree => '_:_['1.NatTree,
+    'cNzNat.NatState][none]. rl '1.NatTree => '_:_['1.NatTree,
+    'k`[Nat`].NatState][none]. rl 'cNzNat.NatState => 'cNat.NatState[none]. rl
+    '_+_['_:_['X0:NatTree, 'cNat.NatState], '_:_['X1:NatTree, 'cNat.NatState]]
+    => '_:_['_+_['X0:NatTree, 'X1:NatTree], 'dNat.NatState][none]. rl '_+_[
+    '_:_['X0:NatTree, 'cNat.NatState], '_:_['X1:NatTree, 'cNzNat.NatState]] =>
+    '_:_['_+_['X0:NatTree, 'X1:NatTree], 'dNzNat.NatState][none]. rl '_+_['_:_[
+    'X0:NatTree, 'cNzNat.NatState], '_:_['X1:NatTree, 'cNzNat.NatState]] =>
+    '_:_['_+_['X0:NatTree, 'X1:NatTree], 'cNzNat.NatState][none]. rl '_+_['_:_[
+    'X0:NatTree, 'k`[Nat`].NatState], '_:_['X1:NatTree, 'k`[Nat`].NatState]] =>
+    '_:_['_+_['X0:NatTree, 'X1:NatTree], 'k`[Nat`].NatState][none]. rl '_+_[
+    '_:_['X0:NatTree, 'k`[Nat`].NatState], '_:_['X1:NatTree,
+    'r`[Nat`].NatState]] => '_:_['_+_['X0:NatTree, 'X1:NatTree],
+    'r`[Nat`].NatState][none]. rl '_+_['_:_['X0:NatTree, 'r`[Nat`].NatState],
+    '_:_['X1:NatTree, 'k`[Nat`].NatState]] => '_:_['_+_['X0:NatTree,
+    'X1:NatTree], 'r`[Nat`].NatState][none]. endm
+) .
+quit .

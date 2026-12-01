@@ -1,0 +1,34 @@
+---- The parts of the SCC tool that are specific to MFE: the syntax of its
+---- commands (SCC-SIGN) and the attributes of the SCC goals (SCC-MFE).  The
+---- checker is in scc-checker.maude and the check of the covered case in
+---- scc-covered-case.maude, which MFE loads before this file.
+
+fmod SCC-SIGN is
+  including FULL-MAUDE-SIGN .
+  op scc_. : @ModExp@ -> @Command@ [ctor] .
+----  op free_. : @ModExp@ -> @Command@ [ctor] .
+  op SCC help . : -> @Command@ [ctor] .
+  op show state . : -> @Command@ [ctor] .
+  op submit . : -> @Command@ [ctor] .
+  op trust . : -> @Command@ [ctor] .
+  op SCC select_. : @ModExp@  -> @Command@ [ctor] .
+endfm
+
+mod SCC-MFE is
+  pr FM-DATABASE-HANDLING .
+  pr CC-HELP .
+  pr SET{Oid} .
+  pr SCC-COVERED-CASE .
+
+  op SCC : -> Cid [ctor] .
+  op SCC : Nat -> Oid [ctor] .
+  op requesters :_ : Set{Oid} -> Attribute [ctor gather (&)] .
+  op module :_ : Module -> Attribute [ctor gather (&)] .
+  op sc-result :_ : SCCResult -> Attribute [ctor gather (&)] .
+  op free-result :_ : CFCResult -> Attribute [ctor gather (&)] .
+  op eq-sound :_ : Bool -> Attribute [ctor gather (&)] .
+  op eq-complete :_ : Bool -> Attribute [ctor gather (&)] .
+  op eq-terminating :_ : Bool -> Attribute [ctor gather (&)] . ---- true if the (functional part of the) module has been proved terminating
+  op eq-sort-decreasing :_ : Bool -> Attribute [ctor gather (&)] . ---- true if the (functional part of the) module has been proved sort-decreasing
+  op trusted :_ : Bool -> Attribute [ctor gather (&)] .
+endm

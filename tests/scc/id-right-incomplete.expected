@@ -1,0 +1,9 @@
+set include BOOL off
+Introduced module RIGHT-ID
+The SCC has been set as current tool.
+Sufficient completeness check for RIGHT-ID
+Completeness counter-examples: h(s(0)) with sort Nat
+Freeness counter-examples: none were found
+Analysis: it is complete and it is sound
+Ground weak termination: not proved
+Ground sort-decreasingness: not proved

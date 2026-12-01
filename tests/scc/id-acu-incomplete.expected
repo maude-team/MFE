@@ -1,0 +1,9 @@
+set include BOOL off
+Introduced module ID-INCOMPLETE
+The SCC has been set as current tool.
+Sufficient completeness check for ID-INCOMPLETE
+Completeness counter-examples: g(1) with sort Nat
+Freeness counter-examples: none were found
+Analysis: it is complete and it is sound
+Ground weak termination: not proved
+Ground sort-decreasingness: not proved

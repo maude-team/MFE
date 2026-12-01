@@ -78,7 +78,7 @@ endfm
 
 fmod SUBSTITUTION-AUX is
   pr SUBSTITUTION-REFINEMENT .
-  pr EXT-TERM                . --- defines vars()
+  pr FM-EXT-TERM                . --- defines vars()
   op idsub       : VariableSet               -> VarSubstitution .
   op domain      : Substitution              -> VariableSet .
   op range       : Substitution              -> VariableSet .
@@ -128,8 +128,8 @@ endfm
 
 fmod SUBSTITUTIONSET-AUX is
   pr SUBSTITUTION-REFINEMENT .
-  pr SUBSTITUTIONSET .
-  pr TERMSET .
+  pr NS-FM-SUBSTITUTIONSET .
+  pr NS-FM-TERMSET .
   op domain      : SubstitutionSet              -> VariableSet .
   op filterNotIn : SubstitutionSet VariableSet  -> SubstitutionSet .
   op _<<_        : Term SubstitutionSet         -> TermSet .
@@ -171,7 +171,7 @@ endfm
 --- function which will ``reuse'' user-provided variables as often as possible
 fmod RECLAIM-VARS is
   pr SUBSTITUTION-REFINEMENT .
-  pr SUBSTITUTIONSET .
+  pr NS-FM-SUBSTITUTIONSET .
   pr SUBSTITUTION-AUX .
   op reclaim  : VariableSet SubstitutionSet           -> SubstitutionSet .
   op reclaim' : VariableSet Substitution              -> [Substitution] .

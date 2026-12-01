@@ -1,0 +1,28 @@
+set include BOOL off .
+
+fmod BOOL-NuITP is
+  sort Bool .
+  op True : -> Bool [ctor rpo 0] .
+  op False : -> Bool  [ctor rpo 1] .   
+  op _or_ : Bool Bool -> Bool [assoc comm rpo 2 prec 59] .
+  op _and_ : Bool Bool -> Bool [assoc comm rpo 3 prec 55] .
+  op _implies_ : Bool Bool -> Bool [rpo 4 gather (e E) prec 61] .
+  op _iff_ : Bool Bool -> Bool [comm rpo 5 gather (e E) prec 62] .
+  op not : Bool -> Bool [rpo 6] .
+
+  var  X : Bool .
+
+  eq X or True = True [variant] .
+  eq X or False = X [variant] .
+  eq X and True = X [variant] .
+  eq X and False = False [variant] .
+  eq False implies X = True [variant] .
+  eq True implies X = X [variant] .
+  eq X iff X = True [variant] .
+  eq True iff False = False [variant] .
+  eq not(True) = False [variant] .
+  eq not(False) = True [variant] .
+endfm
+
+---- This module cannot be proven sufficiently complete by the SCC tool because
+---- it contains non-linear equations (X iff X = True). 

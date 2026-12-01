@@ -1,0 +1,45 @@
+set include BOOL off .
+
+fmod MULTISET-ALGEBRA is
+    protecting TRUTH-VALUE .
+    sorts Nat Mult .
+    subsort Nat < NeMult < Mult .
+    op 0 : -> Nat [ctor] .
+    op s : Nat -> Nat [ctor] .
+    op mt : -> Mult [ctor] .                             *** empty multiset
+    op _,_ : Mult Mult -> Mult [assoc comm id: mt] .     *** multiset union
+    op _,_ : NeMult NeMult -> NeMult [ctor ditto] .      *** multiset union
+    op _.=._ : Nat Nat -> Bool [comm] .                  *** nats equality
+    op _in_ : Nat Mult -> Bool .                         *** membership
+    op _\_ : Mult Mult -> Mult .                         *** difference
+    op _/\_ : Mult Mult -> Mult .                        *** intersection
+    vars n m k : Nat . 
+    vars U V : Mult .
+    var  W : NeMult .
+    
+----    eq U, mt = U .                                       *** unit equation
+    
+    eq n .=. n = true .
+    eq 0 .=. s(n) = false .
+   ceq s(n) .=. s(m) = false if n .=. m = false .
+    
+    eq n in mt = false .
+----    eq n in n = true .                       ---- variant from id removal
+----   ceq n in m = false if (n .=. m) = false . ---- variant from id removal
+    eq n in (n,U) = true .
+   ceq n in (m,U) = false if (n .=. m) = false /\ (n in U) = false .
+
+    eq mt \ U = mt .
+    eq U \ mt = U .
+----    eq m \ m = mt .                          ---- variant from id removal
+----   ceq m \ n = m if n .=. m = false .        ---- variant from id removal
+    eq (m,U) \ m = U .
+   ceq (m,U) \ n = m,(U \ n) if n .=. m = false .
+    eq U \ (n,W) = (U \ n) \ W .
+
+    eq mt /\ V = mt .
+----   ceq n /\ V = n if (n in V) = true .       ---- variant from id removal
+----   ceq n /\ V = mt if (n in V) = false .     ---- variant from id removal
+   ceq (n,U) /\ V = n,(U /\ (V \ n)) if (n in V) = true .
+   ceq (n,U) /\ V = U /\ V if (n in V) = false .
+endfm

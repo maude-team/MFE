@@ -1,0 +1,73 @@
+load nat-arithmetic-sc.maude
+
+fmod COMBINATIONS-0 is
+  pr NAT-ARITHMETIC-0 .
+
+  vars N M : Nat . 
+  vars P Q : NzNat .
+  
+  op _! : Nat -> NzNat [rpo 20] .              ---- factorial
+  eq [C-5] : 0 ! = 1 .
+  eq [C-6] : 1 ! = 1 .
+  eq [C-7] : (P + 1)! = (P + 1) * (P !) .
+endfm 
+
+fmod COMBINATIONS-0-colon is
+  pr NAT-ARITHMETIC-0-colon .
+  pr COMBINATIONS-0 .
+
+  var  TN : [Nat] .
+
+ ceq TN ! ::NzNat = tt if TN ::Nat = tt .
+endfm
+
+fmod COMBINATIONS-1 is
+  pr COMBINATIONS-0 .
+
+  vars N M : Nat . 
+  vars P Q : NzNat .
+  
+  op _/_ : Nat NzNat -> Nat [prec 31 rpo 19] . ---- quotient
+  eq [C-1] : N / (N + P) = 0 .
+  eq [C-2] : N / 1 = N .
+  eq [C-3] : (M + P) / P = 1 + (M / P) .
+  eq [C-4] : (M * Q) / Q = M .
+
+  op [_,_] : Nat Nat -> Nat [rpo 21] .         ---- binomial coefficients
+  eq [C-8] : [N, 0] = 1 .
+  eq [C-9] : [N, N] = 1 .
+  eq [C-10] : [N, N + M + 1] = 0 .
+  eq [C-11] : [N + 1, 1] = N + 1 .
+  eq [C-12] : [N + 1, N] = N + 1 .
+  eq [C-13] : [N + 1 + M + 1, M + 1] = [N + 1 + M, M] + [N + M + 1, M + 1] .
+endfm 
+
+fmod COMBINATIONS-1-colon is
+  pr COMBINATIONS-0-colon .
+  pr COMBINATIONS-1 .
+
+  vars TN TM : [Nat] .
+
+ ceq (TN / TM) ::Nat = tt if TN ::Nat = tt /\ TM ::NzNat = tt .
+ ceq [TN, TM] ::Nat = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+endfm
+
+fmod COMBINATIONS-2 is
+  pr COMBINATIONS-1 .
+
+  vars N M : Nat . 
+  
+  op {_,_} : Nat Nat -> Nat [rpo 22] .         ---- binomial coefficients
+  eq [C-14] : {N + M, M} = (N + M)! / (N ! * M !) . 
+  eq [C-15] : {N, N + M + 1} = 0 .
+endfm 
+
+fmod COMBINATIONS-2-colon is
+  pr COMBINATIONS-1-colon .
+  pr COMBINATIONS-2 .
+
+  vars TN TM : [Nat] .
+
+ ceq {TN, TM} ::Nat = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+endfm
+

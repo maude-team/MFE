@@ -1,0 +1,23 @@
+---- MTA regression test: run with ../../run-tests.py
+set include BOOL off .
+
+fmod NATU is
+  sort Natu .
+  op 0 : -> Natu [ctor metadata "1"] .
+  op s : Natu -> Natu [ctor metadata "2"] .
+  op _+_ : Natu Natu -> Natu [comm metadata "3"] .
+  op _*_ : Natu Natu -> Natu [metadata "4"] .
+  op _^_ : Natu Natu -> Natu [metadata "5"] .
+  ---
+  var X Y : Natu .
+  ---
+  eq X + 0    = X .
+  eq X + s(Y) = s(X + Y) .
+  eq X * 0    = (0).Natu .
+  eq X * s(Y) = (X * Y) + X .
+  eq X ^ 0    = (s(0)).Natu .
+  eq X ^ s(Y) = X * (X ^ Y) .
+endfm
+
+select tool MTA .
+check-AvCrpo NATU .

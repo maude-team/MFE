@@ -1,0 +1,85 @@
+set include BOOL off .
+
+---- Base of the -sc chain (hierarchical sufficient completeness).
+---- Adapted from MFE's examples/nuitp/boolean.maude.
+----
+---- Hierarchical method of Meseguer and Skeirik (WRLA 2022, scc/docs):
+---- the module to verify is split into a tower of inclusions
+---- M-0 < M-1 < ... < M-n.
+----   M-0        the constructors and the defined operators that the SCC
+----              tool can handle; it must be sufficiently complete (SCC) and
+----              ground convergent. It also has the genset predicates
+----              S : S -> Pred2 (S(u_i) = tt), whose sufficient completeness,
+----              checked by the SCC tool, means {u_i} is a generator set.
+----   M-i        (i > 0) adds the rest of the defined operators. They are not
+----              meant to go through the SCC tool: their sufficient
+----              completeness is proved in NuITP, with goals red(f(x1,...,xn))
+----              discharged with the generator sets (CA), split (SP) and
+----              rewrite (RW) rules.
+----   M-i-colon  kind-level declarations of the operators and _::S predicates
+----              used in those NuITP proofs.
+
+fmod BOOL-NuITP-0 is
+  sort Bool .
+  op True : -> Bool [ctor rpo 0] .
+  op False : -> Bool [ctor rpo 1] .
+  op _or_ : Bool Bool -> Bool [assoc comm rpo 2 prec 59] .
+  op _and_ : Bool Bool -> Bool [assoc comm rpo 3 prec 55] .
+  op _implies_ : Bool Bool -> Bool [rpo 4 gather (e E) prec 61] .
+  op not : Bool -> Bool [rpo 6] .
+
+  var X : Bool .
+
+  eq X or True = True [variant] .
+  eq X or False = X [variant] .
+  eq X and True = X [variant] .
+  eq X and False = False [variant] .
+  eq False implies X = True [variant] .
+  eq True implies X = X [variant] .
+  eq not(True) = False [variant] .
+  eq not(False) = True [variant] .
+
+  sort Pred2 .
+  op tt : -> Pred2 [ctor rpo 29] .
+
+  ---- genset GBOOL for Bool is True ;; False .
+  op Bool : Bool -> Pred2 [rpo 32] .
+  eq Bool(True) = tt .
+  eq Bool(False) = tt .
+endfm
+
+fmod BOOL-NuITP-0-colon is
+  pr BOOL-NuITP-0 .
+
+  sort Pred .
+  op tt : -> Pred [ctor rpo 9] .
+
+  op _::Bool : [Bool] -> Pred [gather (&) rpo 37] .
+  op _::Pred2 : [Pred2] -> Pred [gather (&) rpo 37] .
+
+  eq B:Bool ::Bool = tt .
+  eq P:Pred2 ::Pred2 = tt .
+endfm
+
+---- _iff_ is not left linear (X iff X = True): out of the SCC tool's reach.
+fmod BOOL-NuITP-1 is
+  pr BOOL-NuITP-0 .
+  op _iff_ : Bool Bool -> Bool [comm rpo 5 gather (e E) prec 62] .
+
+  var X : Bool .
+
+  eq X iff X = True [variant] .
+  eq True iff False = False [variant] .
+endfm
+
+fmod BOOL-NuITP-1-colon is
+  pr BOOL-NuITP-0-colon .
+  pr BOOL-NuITP-1 .
+
+  ---- declared variables and parenthesized condition: Full Maude 3.6 finds
+  ---- ambiguous TB ::Bool = tt /\ TB' ::Bool = tt, and does not handle well
+  ---- variables of kinds declared on the fly when used in conditions
+  vars TB TB' : [Bool] .
+
+ ceq (TB iff TB') ::Bool = tt if (TB ::Bool) = tt /\ (TB' ::Bool) = tt .
+endfm

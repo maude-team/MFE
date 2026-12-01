@@ -1,0 +1,24 @@
+---- MTA test, not run by run-tests.py: Full Maude 3.6 hangs when it enters a
+---- theory (fth) with an assoc operator and an equation (see Full Maude's
+---- KNOWN-ISSUES.md).  The original MTA proves it terminating by
+---- polynomial order.  Rename it to .fm when that is fixed.
+
+set include BOOL off .
+
+fth IDEMPOTENT-SEMIGROUP is
+  sorts Semigroup Set .
+  op _ _ : Semigroup Semigroup -> Semigroup [assoc metadata "1 1 10"] .
+  op _,_ : Set Set   -> Set  [assoc comm metadata "1 1 0"] .
+  op {_} : Semigroup      -> Set  [metadata "1 1"].
+
+  var S : Set . vars L P Q : Semigroup .
+
+  eq L L   = L .
+  ceq L P Q = L Q if {L} = {Q}  /\ {L P} = {L} .
+  eq S , S = S .
+  eq {L P} = {L} , {P} .
+endfth
+
+
+select tool MTA .
+check-poly IDEMPOTENT-SEMIGROUP .

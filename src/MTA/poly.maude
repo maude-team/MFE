@@ -1,9 +1,11 @@
 set include BOOL off .
 
 fmod NZNAT-AC is
-  sort Bool NzNat .
-  op true  :             -> Bool  [ctor] .
-  op false :             -> Bool  [ctor] .
+  ---- Bool, true and false are those of TRUTH-VALUE (with Full Maude 3.6
+  ---- loaded, Maude includes TRUTH-VALUE in a module that declares a sort Bool,
+  ---- even with set include TRUTH-VALUE off)
+  pr TRUTH-VALUE .
+  sort NzNat .
   op 1     :             -> NzNat [ctor] .
   op _+_   : NzNat NzNat -> NzNat [assoc comm ctor] .
   op _>_   : NzNat NzNat -> Bool  [ctor] .
@@ -15,6 +17,8 @@ fmod NZNAT-AC is
   eq x     > x     = false  .
   eq x >    x + y  = false  .
 endfm
+
+set include BOOL on .
 
 fmod SIMPLE-POLYNOMIAL is
   pr META-TERM .
@@ -126,9 +130,9 @@ fmod NZNAT-LIST is
   subsort NzNat < NeNzNatList < NzNatList .
   subsort NzNatList   < NatList   .
   subsort NeNzNatList < NeNatList .
-  op __  : NzNatList NzNatList   -> NzNatList   [ditto] .
-  op __  : NeNzNatList NzNatList -> NeNzNatList [ditto] .
-  op __  : NzNatList NeNzNatList -> NeNzNatList [ditto] .
+  op __  : NzNatList NzNatList   -> NzNatList   [ctor ditto] .
+  op __  : NeNzNatList NzNatList -> NeNzNatList [ctor ditto] .
+  op __  : NzNatList NeNzNatList -> NeNzNatList [ctor ditto] .
   op nil :                       -> NzNatList   [ctor ditto] .
 endfm
 
@@ -153,12 +157,12 @@ fmod ASSOCIATE is
   var TL : TypeList . var NTL : NeTypeList . var AS : AttrSet . var X X' : Term . var XL : TermList . var NXL : NeTermList .
 
   eq assocdata(M)                                  = assocdata(M,getOps(M)) .
- ceq assocdata(M,op Q : T1 T2 -> T [assoc AS]. OS) = (Q,getKind(M,T)) | assocdata(M,OS) if getKind(M,T1) == getKind(M,T2) .
+ ceq assocdata(M,op Q : T1 T2 -> T [assoc AS]. OS) = qtl(Q,getKind(M,T)) | assocdata(M,OS) if getKind(M,T1) == getKind(M,T2) .
   eq assocdata(M,op Q : TL    -> T [AS]. OS)       = assocdata(M,OS) [owise] .
   eq assocdata(M,none)                             = mt .
 
   --- check if the root operator of a term is associative
-  eq associative?(M,(Q,T) | QTLS,Q[X,NXL]) = typeListToSet(toKindList(M,termListSorts(M,(X,NXL,Q[X,NXL])))) == T .
+  eq associative?(M,qtl(Q,T) | QTLS,Q[X,NXL]) = typeListToSet(toKindList(M,termListSorts(M,(X,NXL,Q[X,NXL])))) == T .
   eq associative?(M,QTLS,X)                = false [owise] .
 
   --- associate all associative operators in a term
@@ -191,9 +195,9 @@ fmod POLYNOMIAL-ORDERING-METADATA-PARSING is
   eq parsePolyMetadata(metadata(S) AS) = parseNatList(S) .
   eq parsePolyMetadata(AS)             = nil [owise] .
   ---
-  eq minimalConstant(((Q,T) |-> s(Z), M))    = minimalConstant(M,join(Q '. T),s(Z)) .
+  eq minimalConstant((qtl(Q,T) |-> s(Z), M))    = minimalConstant(M,join(Q '. T),s(Z)) .
   eq minimalConstant(M)                      = unbounded [owise] .
-  eq minimalConstant(((Q,T) |-> s(Z'), M),C,s(Z)) =
+  eq minimalConstant((qtl(Q,T) |-> s(Z'), M),C,s(Z)) =
     if Z' < Z then minimalConstant(M,join(Q '. T),s(Z')) else
                    minimalConstant(M,C,s(Z)) fi .
   eq minimalConstant(M,C,s(Z)) = s(Z) .
@@ -234,20 +238,20 @@ fmod POLYNOMIAL-ORDERING-METADATA-VALIDATION is
   eq polyMetadata(M,nil,B) = empty .
 
   --- rules for operators with more than two arguments
-  eq polyMetadata1(M,op Q : TY1 TY2 -> TY [assoc AS].,     B, 1 1 X  ) = (Q,toKindList(M,TY1 TY2 TY)) |-> 1 1 X  .
+  eq polyMetadata1(M,op Q : TY1 TY2 -> TY [assoc AS].,     B, 1 1 X  ) = qtl(Q,toKindList(M,TY1 TY2 TY)) |-> 1 1 X  .
 
-  eq polyMetadata1(M,op Q : TY1 TY2 -> TY [comm AS].,      B, P P X  ) = (Q,toKindList(M,TY1 TY2 TY)) |-> P P X,
-                                                                         (Q,toKindList(M,TY2 TY1 TY)) |-> P P X   [owise] .
+  eq polyMetadata1(M,op Q : TY1 TY2 -> TY [comm AS].,      B, P P X  ) = qtl(Q,toKindList(M,TY1 TY2 TY)) |-> P P X,
+                                                                         qtl(Q,toKindList(M,TY2 TY1 TY)) |-> P P X   [owise] .
 
- ceq polyMetadata1(M,op Q : TY1 NTL -> TY [AS].,           B, NZL P X) = (Q,toKindList(M,TY1 NTL TY)) |-> NZL P X
+ ceq polyMetadata1(M,op Q : TY1 NTL -> TY [AS].,           B, NZL P X) = qtl(Q,toKindList(M,TY1 NTL TY)) |-> NZL P X
     if len(TY1 NTL TY) == size(NZL P X) and-then not anyIn(assoc comm,AS) .
 
   --- unary operator rules
-  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., false, P    X ) = (Q,toKindList(M,TY1 TY)) |-> P X     .
-  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., true,  1    P ) = (Q,toKindList(M,TY1 TY)) |-> 1 P     .
-  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., true,  s(P) X ) = (Q,toKindList(M,TY1 TY)) |-> s(P) X  .
+  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., false, P    X ) = qtl(Q,toKindList(M,TY1 TY)) |-> P X     .
+  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., true,  1    P ) = qtl(Q,toKindList(M,TY1 TY)) |-> 1 P     .
+  eq polyMetadata1(M,op Q : TY1 -> TY [AS]., true,  s(P) X ) = qtl(Q,toKindList(M,TY1 TY)) |-> s(P) X  .
   --- constant rules
-  eq polyMetadata1(M,op Q : nil -> TY [AS]., B,     s(P)   ) = (Q,toKindList(M,nil TY)) |-> s(P)    .
+  eq polyMetadata1(M,op Q : nil -> TY [AS]., B,     s(P)   ) = qtl(Q,toKindList(M,nil TY)) |-> s(P)    .
 
   --- helper functions for conditional eqs
   eq hasCondEqs?(ceq T = T' if C [AS]. ES) = true .
@@ -262,7 +266,7 @@ fmod TERM-MULT is
   pr META-LEVEL .
   pr NZNAT-LIST .
   op @            : TermList           -> Term     [ctor] .
-  op unwrap       : TermList           -> TermList .
+  op unwrapPoly       : TermList           -> TermList .
   op unwrap1      : TermList           -> TermList .
   op mul+         : NzNatList TermList -> TermList .
   op mul1         : Nat TermList       -> TermList .
@@ -275,11 +279,11 @@ fmod TERM-MULT is
   --- INP: TermList
   --- PRE: None
   --- OUT: Unwraps the TermList constructor
-  eq unwrap((T,TL)) = unwrap1(T), unwrap(TL) .
-  eq unwrap(empty)  = empty .
-  eq unwrap1(@(TL)) = unwrap(TL) .
+  eq unwrapPoly((T,TL)) = unwrap1(T), unwrapPoly(TL) .
+  eq unwrapPoly(empty)  = empty .
+  eq unwrap1(@(TL)) = unwrapPoly(TL) .
   eq unwrap1(TQ)    = TQ .
-  eq unwrap1(Q[TL]) = Q[unwrap(TL)] .
+  eq unwrap1(Q[TL]) = Q[unwrapPoly(TL)] .
 
   --- INP: NzNatList TermList
   --- PRE: None
@@ -320,13 +324,13 @@ fmod POLYNOMIAL-MAP is
   --- PRE: Term is well-defined in Module
   --- OUT: Term converted to Nat
   eq p (M,T)    = p1(M,polyMetadata(M),associate(M,T)) .
-  eq p1(M,PM,T) = getTerm(metaNormalize(upModule('NZNAT-AC,true),wrapACTerm('_+_,unwrap(p2(M,PM,T))))) .
+  eq p1(M,PM,T) = getTerm(metaNormalize(upModule('NZNAT-AC,true),wrapACTerm('_+_,unwrapPoly(p2(M,PM,T))))) .
 
   --- INP: Module Map{QidTypeListPair,NeNatList} Term
   --- PRE: Term is well-defined in Module
   --- OUT: Convert term to Nat
- ceq p2(M,((Q,TYL) |-> (ZL N),PM),T) =
-     mul+(ZL,rec-p(M,((Q,TYL) |-> (ZL N),PM),subterms(T))),
+ ceq p2(M,(qtl(Q,TYL) |-> (ZL N),PM),T) =
+     mul+(ZL,rec-p(M,(qtl(Q,TYL) |-> (ZL N),PM),subterms(T))),
        if N =/= 0 then AC-Nat(N) else empty fi
   if not T :: Variable /\ headName(T) == Q /\ termListToKinds(M,(subterms(T),T)) == TYL /\ len(subterms(T)) == size(ZL) .
   eq p2(M,PM,V) = join(getName(V) ':NzNat) .
@@ -339,8 +343,8 @@ fmod POLYNOMIAL-MAP is
 endfm
 
 fmod NZNAT-AC-COMPARE is
-  pr SUBSTITUTION-HANDLING .
-  pr TERMSET .
+  pr NS-FM-SUBSTITUTION-HANDLING .
+  pr NS-FM-TERMSET .
   pr POLYNOMIAL-MAP .
 
   op _>p(_)_    : Term Module TermSet     -> [Bool] .
@@ -411,7 +415,7 @@ endfm
 fmod POLYNOMIAL-CHECK is
   pr NZNAT-AC-COMPARE .
   pr TERMSET-AUX      .
-  pr EXT-DECL         .
+  pr FM-EXT-DECL         .
   op poly-check-eqs  : Module             -> [EquationSet] .
   op poly-check-eqs  : Module EquationSet -> [EquationSet] .
   op poly-check-eq   : Module Equation    -> [Bool]        .

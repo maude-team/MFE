@@ -1,0 +1,7 @@
+set include BOOL off
+Introduced module ACKERMAN
+The MTA has been set as current tool.
+The following equations could not be proved terminating:
+  eq ack(s(N:Nat), s(M:Nat))
+    = ack(N:Nat, ack(s(N:Nat), M:Nat)) .
+  Polynomial: 4 + 1 [M]  + 2 [N]  > 4 + 1 [M]  + 4 [N]

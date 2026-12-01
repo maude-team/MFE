@@ -1,0 +1,18 @@
+set include BOOL off .
+
+---- Only one kind ([Nat]), and every operator satisfies the SCC tool
+---- restrictions, so a single layer is enough.
+
+fmod NAT-PEANO-0 is
+  sorts Nat NzNat .
+  subsorts NzNat < Nat .
+
+  op 0 : -> Nat [ctor rpo 1] .
+  op s_ : Nat -> NzNat [ctor rpo 2] .
+
+  vars N M : Nat .
+
+  op _+_ : Nat Nat -> Nat [rpo 3] .
+  eq N + 0 = N .
+  eq N + s M = s(N + M) .
+endfm

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Runs the Maude Formal Environment (MFE).
+#
+#   mfe [file ...]
+#
+# Loads the given files (as with the command  load <file>) and then reads
+# commands from the terminal (or from standard input).  File names are
+# resolved against the current directory.
+#
+# MFE runs on Full Maude 3.6, which src/mfe.maude loads from the full-maude
+# repository next to this one (../full-maude/fm36).  The Maude binary is
+# $MAUDE if set, otherwise the first maude on the PATH; the SCC needs a Maude
+# with the CETA emptiness hook (test-emptiness).  MAUDE_LIB is unset, so that
+# Maude uses the prelude next to its binary.
+
+MFE_DIR=$(cd "$(dirname "$0")" && pwd)
+MAUDE_BIN=${MAUDE:-maude}
+unset MAUDE_LIB
+
+files=""
+for f in "$@"; do
+  files="$files '$f"
+done
+
+start=$(mktemp "${TMPDIR:-/tmp}/mfe-start.XXXXXX")
+# Maude reads the start file when it starts; it is removed a few seconds later
+# (the script is replaced by Maude below, so that killing it kills Maude).
+( sleep 5; rm -f "$start" ) &
+cat > "$start" <<EOS
+set show command off .
+set show stats off .
+erew in MFE : start("$PWD/", nil$files) .
+quit
+EOS
+
+exec "$MAUDE_BIN" -no-banner -allow-files -allow-dir "$MFE_DIR/src/mfe.maude" "$start"

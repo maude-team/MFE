@@ -14,7 +14,8 @@ fmod QID-TYPELIST-PAIR is
   pr META-LEVEL .
   sort QidTypeListPair QidTypeListPairSet .
   subsort QidTypeListPair < QidTypeListPairSet .
-  op ((_,_)) : Qid TypeList                           -> QidTypeListPair    [ctor] .
+  ---- qtl(Q, TL) (it was (Q, TL), which clashes with Full Maude 3.6's pairs)
+  op qtl : Qid TypeList                               -> QidTypeListPair    [ctor] .
   op _|_     : QidTypeListPairSet  QidTypeListPairSet -> QidTypeListPairSet [ctor assoc comm id: mt] .
   op mt      :                                        -> QidTypeListPairSet [ctor] .
 endfm
@@ -239,7 +240,7 @@ fmod LAZY-TUPLE{X :: UNIT-LIST} is
 endfm
 
 fmod TERM-EXTRA is
-  pr TERM-HANDLING .
+  pr NS-FM-TERM-HANDLING .
   op  getName         : QidSet               -> [QidSet] .
   op  getType         : QidSet               -> [QidSet] .
   op  filterByType    : QidSet TypeSet       -> [QidSet] .
@@ -315,10 +316,9 @@ fmod TERM-EXTRA is
 endfm
 
 fmod TERMSET-AUX is
-  pr TERMSET .
-  sort NeTermSet .
-  subsort Term < NeTermSet < TermSet .
-  op _|_ : TermSet NeTermSet -> NeTermSet [ctor ditto] .
+  pr NS-FM-TERMSET .
+  ---- the nonempty sets of terms are Full Maude 3.6's TermNeSet (it was a
+  ---- sort TermNeSet here)
   op termListToSet : TermList    -> TermSet .
   op getECTerms    : EqCondition -> TermSet .
   var T T' : Term . var TL : TermList . var C : EqCondition .
@@ -467,7 +467,7 @@ fmod STRING-PAIR is
 endfm
 
 fmod MOD-EXTRA is
-  pr UNIT .
+  pr FM-UNIT .
   op protecting? : Module Module -> Bool .
   op protecting? : ModuleExpression ImportList -> Bool .
   var ME ME' : ModuleExpression . var IL : ImportList . var M M' : Module .
@@ -960,7 +960,7 @@ endfm
 
 fmod OPDECL-TYPING is
   pr META-LEVEL .
-  pr TERM-HANDLING .
+  pr NS-FM-TERM-HANDLING .
   pr TYPE-EXTRA .
   pr OPDECL-EXTRA .
   pr TERM-EXTRA .
@@ -1063,11 +1063,11 @@ endfm
 --- back into its original form
 fmod VARIABLES-TO-CONSTANTS is
   pr TERM-EXTRA .              --- for getName()/repeatedNames()
-  pr UNIT .                    --- for addOps()
+  pr FM-UNIT .                    --- for addOps()
   pr QID-JOIN .                --- for join()
   pr UNIQUE-PREFIX .           --- for opPrefix()
   pr SUBSTITUTION-REFINEMENT . --- for sort ConstSubstitution
-  pr SUBSTITUTIONSET .         --- for sort SubstitutionSet()
+  pr NS-FM-SUBSTITUTIONSET .         --- for sort SubstitutionSet()
 
   sort ModuleSubstPair .
   op ((_,_)) : Module Substitution -> ModuleSubstPair [ctor] .
@@ -1126,7 +1126,7 @@ endfm
 
 fmod GENERIC-PRINTER is
   pr DECL-META-PRETTY-PRINT .
-  pr TERMSET                .
+  pr NS-FM-TERMSET                .
   pr CONVERSION             .
 
   ops &mt &sp  :                     -> Qid     . --- constants for nothing/space

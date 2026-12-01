@@ -1,0 +1,56 @@
+---- MTA regression test: run with ../../run-tests.py
+
+*** version of Nov. 10 2017 of abstract-bakery
+
+set include BOOL off .
+
+fmod NAT> is
+  sorts NzNat Nat Bool .
+  subsort NzNat < Nat .
+  op tt  :             -> Bool  [metadata "1"] .
+  op ff  :             -> Bool  [metadata "2"] .
+  op 0   :             -> Nat   [metadata "3"] .
+  op 1   :             -> NzNat [metadata "4"] .
+  op _+_ : Nat Nat     -> Nat   [assoc comm metadata "12"] .
+  op _+_ : NzNat Nat   -> NzNat [assoc comm metadata "12"] .
+  op _+_ : Nat NzNat   -> NzNat [assoc comm metadata "12"] .
+  op _+_ : NzNat NzNat -> NzNat [assoc comm metadata "12"] .
+  op _>_ : Nat Nat     -> Bool  [metadata "13"] .
+
+  vars n m : Nat .  vars n' m' : NzNat .
+
+  eq n + 0           = n  .
+  eq n'     > 0      = tt .
+  eq 0      > m      = ff .
+  eq n + n' > n      = tt .
+  eq n      > n + m  = ff .
+endfm
+
+fmod ABSTRACT-BAKERY is
+  pr NAT> .
+  sorts Mode BState State Prop .
+  subsort BState < State .
+
+  op sleep     :                   -> Mode   [metadata "5"] .
+  op wait      :                   -> Mode   [metadata "6"] .
+  op crit      :                   -> Mode   [metadata "7"] .
+  ops 1wait    :                   -> Prop   [metadata "8"] .
+  ops 2wait    :                   -> Prop   [metadata "9"] .
+  ops 1crit    :                   -> Prop   [metadata "10"] .
+  ops 2crit    :                   -> Prop   [metadata "11"] .
+  op <_,_,_,_> : Mode Nat Mode Nat -> BState [metadata "14"] .
+  op _|=_      : State Prop        -> Bool   [metadata "15"] .
+
+  vars P Q : Mode .  vars X Y : Nat .  vars X' Y' : NzNat .
+
+  eq < P, 0          , Q, 1 + Y'      > = < P, 0    , Q, 1     > .
+  eq < P, 1 + X'     , Q, 0           > = < P, 1    , Q, 0     > .
+  eq < P, 1          , Q, 1 + Y' + X' > = < P, 1    , Q, 1 + 1 > .  
+  eq < P, 1 + X' + Y', Q, 1           > = < P, 1 + 1, Q, 1     > .  
+  eq < P, X' + 1     , Q, Y' + X' + 1 > = < P, 1    , Q, 1 + 1 > .
+  eq < P, X' + Y' + 1, Q, Y' + 1      > = < P, 1 + 1, Q, 1     > .
+  eq < P, X' + Y' + 1, Q, X' + Y' + 1 > = < P, 1 + 1, Q, 1 + 1 > .
+endfm
+
+select tool MTA .
+check-AvCrpo ABSTRACT-BAKERY .

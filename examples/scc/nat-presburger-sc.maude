@@ -1,0 +1,89 @@
+load boolean-sc.maude
+
+set include BOOL off .
+
+---- NAT-PRESBURGER-0 includes the constructor signature: 0, 1, and _+_
+---- (associative-commutative with unit 0 given as an explicit equation rather
+---- than an identity attribute).  All operators in NAT-PRESBURGER-0 satisfy the
+---- SCC tool restrictions (unconditional, left-linear, no identity attributes
+---- on defined symbols).  The Presburger defined operations _>_, _>=_, and _=e=_
+---- are deferred to NAT-PRESBURGER-1.
+---- NAT-PRESBURGER-0-colon adds kind-level sorts and :: predicates for
+---- sufficient-completeness checking in the hierarchical proof.
+
+fmod NAT-PRESBURGER-0 is
+  protecting BOOL-NuITP-0 .
+
+  sorts Nat NzNat .
+  subsort NzNat < Nat .
+
+  op 0 : -> Nat [ctor rpo 11] .
+  op 1 : -> NzNat [ctor rpo 12] .
+
+  op _+_ : Nat Nat -> Nat [prec 33 assoc comm id: 0 rpo 15] . 
+  op _+_ : Nat NzNat -> NzNat [ditto] .
+  op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+
+  vars N M : Nat .
+  var  P : NzNat .
+
+  ---- genset GSNAT for Nat is 0 ;; N + P .
+  op Nat : Nat -> Pred2 [rpo 32] .
+  eq Nat(0) = tt .
+  eq Nat(N + P) = tt .
+endfm
+
+fmod NAT-PRESBURGER-0-colon is
+  pr BOOL-NuITP-0-colon .
+  pr NAT-PRESBURGER-0 .
+
+  op _+_ : [Nat] [Nat] -> [Nat] [ditto] .
+  op _+_ : [Nat] [NzNat] -> [NzNat] [ditto] .
+  op _+_ : [NzNat] [NzNat] -> [NzNat] [ditto] .
+
+  op _::Nat : [Nat] -> Pred [gather (&) rpo 37] .
+  op _::NzNat : [NzNat] -> Pred [gather (&) rpo 37] .
+
+  var  N : Nat .
+  var  P : NzNat .
+  vars TN TM : [Nat] .
+  vars TP TP' : [NzNat] .
+
+  eq N ::Nat = tt .
+  eq P ::NzNat = tt .
+
+ ceq (TN + TM) ::Nat = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+ ceq (TN + TP) ::NzNat = tt if TN ::Nat = tt /\ TP ::NzNat = tt .
+ ceq (TP + TN) ::NzNat = tt if TP ::NzNat = tt /\ TN ::Nat = tt .
+ ceq (TP + TP') ::NzNat = tt if TP ::NzNat = tt /\ TP' ::NzNat = tt .
+endfm
+
+fmod NAT-PRESBURGER-1 is
+  pr NAT-PRESBURGER-0 .
+
+  vars N M : Nat .
+  var  P : NzNat .
+
+  op _>_ : Nat Nat -> Bool [rpo 25] .
+  eq [NP-1] : N + M + 1 > N = True [variant] .
+  eq [NP-2] : N > N + M = False [variant] .
+
+  op _>=_ : Nat Nat -> Bool [rpo 26] .
+  eq [NP-3] : N + M >= N = True [variant] .
+  eq [NP-4] : N >= N + M + 1 = False [variant] .
+
+  op _=e=_ : Nat Nat -> Bool [comm rpo 16] .
+  eq [NP-5] : N =e= N = True [variant] .
+  eq [NP-6] : N + P =e= N = False [variant] .
+endfm
+
+fmod NAT-PRESBURGER-1-colon is
+  pr NAT-PRESBURGER-0-colon .
+  pr NAT-PRESBURGER-1 .
+
+  vars TN TM : [Nat] .
+
+ ceq (TN > TM) ::Bool = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+ ceq (TN >= TM) ::Bool = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+ ceq (TN =e= TM) ::Bool = tt if TN ::Nat = tt /\ TM ::Nat = tt .
+endfm

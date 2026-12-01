@@ -1,0 +1,4 @@
+set include BOOL off
+Introduced module COMM-RING
+The MTA has been set as current tool.
+Module COMM-RING is terminating by AvC-RPO order.

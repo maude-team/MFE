@@ -1,0 +1,16 @@
+---- SCC regression test (identity attributes): run with ../run-tests.py
+set include BOOL off .
+---- assoc + id (lists); complete: len(N) matches len(N L) with L = nil
+fmod AU-LIST is
+  sorts Nat List . subsort Nat < List .
+  op 0 : -> Nat [ctor] .
+  op s : Nat -> Nat [ctor] .
+  op nil : -> List [ctor] .
+  op __ : List List -> List [ctor assoc id: nil] .
+  op len : List -> Nat .
+  eq len(nil) = 0 .
+  eq len(N:Nat L:List) = s(len(L)) .
+endfm
+
+select tool SCC .
+scc AU-LIST .

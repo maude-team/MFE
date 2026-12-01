@@ -1,0 +1,12 @@
+---- Starts MFE in the directory of this file.  Run Maude with the options
+---- -allow-files and -allow-dir, so that MFE can load files:
+----
+----   maude -allow-files -allow-dir src/mfe.maude src/start.maude
+----
+---- The script mfe at the top of the repository does this and also resolves
+---- the file names given to load against the directory where it is invoked.
+
+set show command off .
+set show stats off .
+erew in MFE : start("", nil) .
+quit

@@ -1,0 +1,30 @@
+load bool-nuitp.maude
+
+fmod NAT-PRESBURGER is
+  protecting BOOL-NuITP .
+
+  sorts Nat NzNat . 
+  subsort NzNat < Nat .
+  
+  op 0 : -> Nat [ctor rpo 11] .
+  op 1 : -> NzNat [ctor rpo 12] .
+
+  op _+_ : Nat Nat -> Nat [prec 33 assoc comm id: 0 rpo 15] . 
+  op _+_ : Nat NzNat -> NzNat [ditto] .
+  op _+_ : NzNat NzNat -> NzNat [ctor ditto] .
+
+  vars N M : Nat .   
+  var  P : NzNat .
+
+  op _>_ : Nat Nat -> Bool [rpo 25] .
+  eq [NP-1] : N + M + 1 > N = True [variant] .
+  eq [NP-2] : N > N + M = False [variant] .
+  
+  op _>=_ : Nat Nat -> Bool [rpo 26] .
+  eq [NP-3] : N + M >= N = True [variant] .
+  eq [NP-4] : N >= N + M + 1 = False [variant] .
+
+  op _=e=_ : Nat Nat -> Bool [comm rpo 16] .
+  eq [NP-5] : N =e= N = True [variant] .
+  eq [NP-6] : N + P =e= N = False [variant] .
+endfm

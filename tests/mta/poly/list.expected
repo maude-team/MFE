@@ -1,0 +1,4 @@
+set include BOOL off
+Introduced module GENERIC-LIST
+The MTA has been set as current tool.
+Module GENERIC-LIST is terminating by polynomial order.

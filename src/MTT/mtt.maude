@@ -8,8 +8,7 @@
 ----   not taking into account rules.
 
 
----- load termcheck.maude
-load MTT-transformations.1.5l.maude
+load mtt-transformations.maude
 
 -------------------------------------------------------------------------------
 ---- file: mtt.maude

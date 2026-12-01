@@ -1,0 +1,102 @@
+load nat-presburger-sc.maude
+
+set include BOOL off .
+
+fmod REVERSING-PALINDROMES-0 is
+  pr NAT-PRESBURGER-0 .
+
+  sort List .
+  subsort Nat < List .
+
+  op __ : List List -> List [ctor assoc rpo 20] .
+
+  vars N M : Nat . 
+  vars L L' : List .
+
+  op rev : List -> List [rpo 22] .
+  eq [RP-05] : rev(N) = N .
+  eq [RP-06] : rev(N L) = rev(L) N .
+
+  ---- genset GSLIST for List is N:Nat ;; L:List L':List .
+  op List : List -> Pred2 [rpo 32] .
+  eq List(N) = tt .
+  eq List(L L') = tt .
+
+  ---- genset GSLIST2 for List is N:Nat ;; N:Nat L:List .
+  op List2 : List -> Pred2 [rpo 32] .
+  eq List2(N) = tt .
+  eq List2(N L) = tt .
+  
+  ---- genset GSLIST3 for List is N:Nat ;; L:List N:Nat .
+  op List3 : List -> Pred2 [rpo 32] .
+  eq List3(N) = tt .
+  eq List3(L N) = tt .
+endfm
+
+fmod REVERSING-PALINDROMES-0-colon is
+  pr REVERSING-PALINDROMES-0 .
+  pr NAT-PRESBURGER-0-colon .
+
+  op __ : List List ~> List [ditto] .
+  op rev : List ~> List [ditto] .
+
+  op _::List : [List] -> Pred [rpo 37] .
+
+  var  L : List .
+  vars TL TL' : [List] .
+
+  eq L ::List = tt .
+ ceq rev(TL) ::List = tt if TL ::List = tt .
+ ceq TL ::List = tt if TL ::Nat = tt .
+endfm
+
+fmod REVERSING-PALINDROMES-1 is
+  pr REVERSING-PALINDROMES-0 .
+  pr NAT-PRESBURGER-1 .
+
+  vars N M : Nat . 
+  vars L L' : List .
+
+  op _=e=_ : List List -> Bool [ditto] .
+  eq [RP-01] : L =e= L = True .
+  eq [RP-02] : N L =e= M = False .
+  eq [RP-03] : N L =e= N L' = L =e= L' .
+ ceq [RP-04] : N L =e= M L' = False if N =e= M = False .
+endfm
+
+fmod REVERSING-PALINDROMES-1-colon is
+  pr REVERSING-PALINDROMES-0-colon .
+  pr REVERSING-PALINDROMES-1 .
+
+  op _=e=_ : List List ~> Bool [ditto] .
+
+  vars TL TL' : [List] .
+
+ ceq (TL =e= TL') ::Bool = tt if TL ::List = tt /\ TL' ::List = tt .
+endfm
+
+fmod REVERSING-PALINDROMES-2 is
+  pr REVERSING-PALINDROMES-1 .
+
+  vars N M : Nat . 
+  vars L L' : List .
+
+  op pal : List -> Bool [rpo 23] .
+  eq [RP-07] : pal(N) = True .
+  eq [RP-08] : pal(N N) = True .
+ ceq [RP-09] : pal(N M) = False if N =e= M = False .
+  eq [RP-10] : pal(N L N) = pal(L) .
+ ceq [RP-11] : pal(N L M) = False if N =e= M = False .
+endfm
+
+fmod REVERSING-PALINDROMES-2-colon is
+  pr REVERSING-PALINDROMES-1-colon .
+  pr REVERSING-PALINDROMES-2 .
+
+  op pal : List ~> Bool [ditto] .
+
+  var  TL : [List] .
+
+ ceq pal(TL) ::Bool = tt if TL ::List = tt .
+endfm
+

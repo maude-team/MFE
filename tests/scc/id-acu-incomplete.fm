@@ -1,0 +1,16 @@
+---- SCC regression test (identity attributes): run with ../run-tests.py
+set include BOOL off .
+---- incomplete: g(1) only matches g(P + Q) with Q = 0, which is not NzNat; g(1) is a counterexample
+fmod ID-INCOMPLETE is
+  sorts Nat NzNat . subsort NzNat < Nat .
+  op 0 : -> Nat [ctor] .
+  op 1 : -> NzNat [ctor] .
+  op _+_ : Nat Nat -> Nat [assoc comm id: 0] .
+  op _+_ : NzNat NzNat -> NzNat [ctor assoc comm id: 0] .
+  op g : Nat -> Nat .
+  eq g(0) = 0 .
+  eq g(P:NzNat + Q:NzNat) = 0 .
+endfm
+
+select tool SCC .
+scc ID-INCOMPLETE .

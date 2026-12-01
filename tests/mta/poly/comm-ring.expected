@@ -1,0 +1,10 @@
+set include BOOL off
+Introduced module COMM-RING
+The MTA has been set as current tool.
+The following equations could not be proved terminating:
+  eq x:Ring * - (y:Ring)
+    = - (x:Ring * y:Ring) .
+  Polynomial: 0 + 2 [x]  + 4 [y]  > 0 + 4 [x]  + 4 [y]
+  eq x:Ring * y:Ring + z:Ring
+    = (x:Ring * y:Ring) + x:Ring * z:Ring .
+  Polynomial: 2 + 2 [x]  + 2 [y]  + 2 [z]  > 1 + 2 [y]  + 2 [z]  + 4 [x]

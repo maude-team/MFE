@@ -1,0 +1,19 @@
+---- SCC regression test (identity attributes): run with ../run-tests.py
+set include BOOL off .
+---- rm ids output for NAT-P-0 (FM4 Oct 28), without the BOOL part
+fmod NAT-P-0-NOIDS is
+  sorts Nat NzNat .
+  subsort NzNat < Nat .
+  op f : Nat -> Nat .
+  op 0 : -> Nat [ctor] .
+  op 1 : -> NzNat [ctor] .
+  op _+_ : Nat Nat -> Nat [assoc comm prec 33] .
+  op _+_ : Nat NzNat -> NzNat [assoc comm prec 33] .
+  op _+_ : NzNat NzNat -> NzNat [assoc comm prec 33 ctor] .
+  eq f(%1:NzNat) = 0 .
+  eq f(0) = 0 .
+  eq 0 + X:[Nat] = X:[Nat] [variant] .
+endfm
+
+select tool SCC .
+scc NAT-P-0-NOIDS .
